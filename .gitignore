@@ -5,3 +5,6 @@ node_modules/
 tsconfig.tsbuildinfo
 *.log
 .env.local
+
+# Local Graphify artifacts (may disclose internal code structure)
+graphify-out/
