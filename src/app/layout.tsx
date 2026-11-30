@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Renovamed",
-  description: "Fatia 1 — Fundação (build mínimo para validação de pipeline)",
+  description: "Plataforma de continuidade de tratamento da Plenno Medical",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

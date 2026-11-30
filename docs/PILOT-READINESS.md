@@ -1,5 +1,7 @@
 # Renovamed — Pilot Readiness (MVP v1.0)
 
+> Registro histórico do MVP local. Em 30/11/2026, há bloqueios adicionais confirmados de software para staging/piloto real: fluxo de login Supabase pela interface ausente, dispatcher serverless da Outbox pendente e advisories crítico/alto no runtime. O parecer atual está em `PRODUCTION-READINESS.md`; o GO abaixo não se aplica a dados reais ou staging público.
+
 ## Tabela de Componentes
 
 | Componente | Status | Piloto interno | Piloto externo | Ação restante |

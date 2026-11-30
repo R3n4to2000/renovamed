@@ -10,15 +10,17 @@ import { withContext } from "@/lib/db";
 
 const SUPABASE_SECRET = process.env.SUPABASE_JWT_SECRET as string;
 
-function mintFakeSupabaseToken(sub: string, overrides?: Partial<{ aud: string; role: string; exp: number }>) {
+function mintFakeSupabaseToken(sub: string, overrides?: Partial<{ aud: string; role: string; exp: number; aal: string; iss: string }>) {
   return jwt.sign(
-    { sub, aud: overrides?.aud ?? "authenticated", role: overrides?.role ?? "authenticated", email: "x@y.com" },
+    { sub, aud: overrides?.aud ?? "authenticated", role: overrides?.role ?? "authenticated", aal: overrides?.aal ?? "aal1", iss: overrides?.iss ?? "https://test.supabase.co/auth/v1", email: "x@y.com" },
     SUPABASE_SECRET,
     { expiresIn: overrides?.exp ?? 3600, algorithm: "HS256" }
   );
 }
 
 beforeEach(async () => {
+  process.env.SUPABASE_URL = "https://test.supabase.co";
+  process.env.SUPABASE_JWT_MODE = "legacy-hs256";
   await resetTestData();
   await seedBaseConfig();
 });
@@ -26,26 +28,31 @@ beforeEach(async () => {
 describe("Supabase Auth real — verificação offline de assinatura (não staging)", () => {
   it("verifySupabaseAccessToken aceita um token com a assinatura correta e claims válidas", async () => {
     const token = mintFakeSupabaseToken(randomUUID());
-    const payload = verifySupabaseAccessToken(token);
+    const payload = await verifySupabaseAccessToken(token);
     expect(payload.aud).toBe("authenticated");
   });
 
-  it("rejeita token assinado com segredo diferente (não é do projeto)", () => {
-    const forged = jwt.sign({ sub: "x", aud: "authenticated", role: "authenticated" }, "segredo-errado", {
+  it("rejeita token assinado com segredo diferente (não é do projeto)", async () => {
+    const forged = jwt.sign({ sub: randomUUID(), aud: "authenticated", role: "authenticated" }, "segredo-errado", {
       expiresIn: 3600,
       algorithm: "HS256",
     });
-    expect(() => verifySupabaseAccessToken(forged)).toThrow(InvalidSupabaseTokenError);
+    await expect(verifySupabaseAccessToken(forged)).rejects.toThrow(InvalidSupabaseTokenError);
   });
 
-  it("rejeita token com aud diferente de 'authenticated'", () => {
-    const token = mintFakeSupabaseToken("x", { aud: "anon" });
-    expect(() => verifySupabaseAccessToken(token)).toThrow(InvalidSupabaseTokenError);
+  it("rejeita token com aud diferente de 'authenticated'", async () => {
+    const token = mintFakeSupabaseToken(randomUUID(), { aud: "anon" });
+    await expect(verifySupabaseAccessToken(token)).rejects.toThrow(InvalidSupabaseTokenError);
   });
 
-  it("rejeita token expirado", () => {
-    const token = mintFakeSupabaseToken("x", { exp: -10 });
-    expect(() => verifySupabaseAccessToken(token)).toThrow(InvalidSupabaseTokenError);
+  it("rejeita token expirado", async () => {
+    const token = mintFakeSupabaseToken(randomUUID(), { exp: -10 });
+    await expect(verifySupabaseAccessToken(token)).rejects.toThrow(InvalidSupabaseTokenError);
+  });
+
+  it("rejeita emissor ou role de outro projeto", async () => {
+    await expect(verifySupabaseAccessToken(mintFakeSupabaseToken(randomUUID(), { iss: "https://other.supabase.co/auth/v1" }))).rejects.toThrow(InvalidSupabaseTokenError);
+    await expect(verifySupabaseAccessToken(mintFakeSupabaseToken(randomUUID(), { role: "service_role" }))).rejects.toThrow(InvalidSupabaseTokenError);
   });
 });
 
@@ -75,6 +82,15 @@ describe("resolveAppContext em AUTH_MODE=supabase", () => {
     );
 
     const token = mintFakeSupabaseToken(authUserId);
+    await expect(resolveAppContext(new Headers({ authorization: `Bearer ${token}` }))).rejects.toThrow(UnauthorizedError);
+  });
+
+  it("médico com MFA cadastrado mas sessão aal1 é rejeitado", async () => {
+    const authUserId = randomUUID();
+    await withContext({ userId: null, role: "SYSTEM", correlationId: "test" }, (client) =>
+      identityService.createUser(client, { authUserId, email: `mfa_${authUserId}@test.dev`, role: "DOCTOR", mfaEnabled: true })
+    );
+    const token = mintFakeSupabaseToken(authUserId, { aal: "aal1" });
     await expect(resolveAppContext(new Headers({ authorization: `Bearer ${token}` }))).rejects.toThrow(UnauthorizedError);
   });
 

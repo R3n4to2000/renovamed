@@ -1,5 +1,7 @@
 # Renovamed — Decisões Técnicas (Fatia 1)
 
+> Registro histórico da Fundação. Em 30/11/2026, `npm run prisma:generate` funciona neste ambiente, mas o runtime continua em `pg` e as 14 migrations continuam SQL puro: `prisma migrate` **não** aplica esse histórico. JWT Supabase, chaves de campo versionadas e pendências atuais estão em `PRODUCTION-READINESS.md` e `brain/decisoes.md`.
+
 ## ADR-001: Prisma indisponível no sandbox → `pg` utilizado temporariamente
 
 **Status:** Aceito como adaptação temporária do ambiente de desenvolvimento atual — não é uma migração de arquitetura.

@@ -9,20 +9,31 @@ import type {
   AnswerStructurerPort,
 } from "./index";
 
+function assertSimulatedProviderAllowed(): void {
+  const environment = process.env.APP_ENV ?? (process.env.NODE_ENV === "production" ? "production" : "development");
+  if (environment === "production" ||
+      (process.env.NODE_ENV === "production" && environment !== "staging")) {
+    throw new Error("provedor simulado indisponível neste ambiente");
+  }
+}
+
 export const fakePaymentGateway: PaymentGatewayPort = {
   async charge({ idempotencyKey }) {
+    assertSimulatedProviderAllowed();
     return { status: "PAID", providerRef: `fake_${idempotencyKey}` };
   },
 };
 
 export const fakeWhatsAppGateway: WhatsAppGatewayPort = {
   async sendMessage() {
+    assertSimulatedProviderAllowed();
     return { externalMessageId: `fake_msg_${Date.now()}` };
   },
 };
 
 export const fakeTelemedicineProvider: TelemedicineProviderPort = {
   async scheduleConsultation() {
+    assertSimulatedProviderAllowed();
     return { providerRef: `fake_consult_${Date.now()}` };
   },
 };
@@ -34,6 +45,7 @@ export const fakeTelemedicineProvider: TelemedicineProviderPort = {
  */
 export const fakePrescriptionProvider: PrescriptionProviderPort = {
   async sign({ prescriptionId }) {
+    assertSimulatedProviderAllowed();
     return {
       providerRef: `fake_provider_${prescriptionId}`,
       documentRef: `fake://prescriptions/${prescriptionId}.pdf`,
@@ -87,12 +99,14 @@ export const stagingAnswerStructurer: AnswerStructurerPort = {
 
 export const fakeScheduler: SchedulerPort = {
   async scheduleJob() {
+    assertSimulatedProviderAllowed();
     /* no-op nesta fatia */
   },
 };
 
 export const fakeStorage: StoragePort = {
   async upload({ key }) {
+    assertSimulatedProviderAllowed();
     return { url: `fake://storage/${key}` };
   },
 };

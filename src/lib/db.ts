@@ -13,6 +13,9 @@ import { Pool, type PoolClient } from "pg";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  max: 2,
+  connectionTimeoutMillis: 5000,
+  idleTimeoutMillis: 10000,
 });
 
 export type Role = "PATIENT" | "DOCTOR" | "ADMIN" | "SUPPORT" | "SYSTEM";

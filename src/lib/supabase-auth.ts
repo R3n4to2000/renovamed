@@ -1,66 +1,65 @@
-import jwt from "jsonwebtoken";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-/**
- * Verificação REAL do JWT emitido pelo Supabase Auth — não é staging.
- *
- * Projetos Supabase (modelo clássico, "Legacy JWT Secret") assinam tokens
- * com HS256 usando um segredo compartilhado do projeto (`SUPABASE_JWT_SECRET`,
- * disponível em Project Settings > API no painel do Supabase). Essa
- * verificação é feita OFFLINE — não exige chamada de rede ao Supabase — e é
- * exatamente o que qualquer backend faria para validar uma sessão.
- *
- * LIMITAÇÃO DOCUMENTADA: projetos Supabase mais novos podem usar chaves
- * assimétricas (RS256/ES256) publicadas via JWKS, o que exigiria buscar as
- * chaves públicas via rede (`GET /.well-known/jwks.json` do projeto). Este
- * ambiente de execução não tem acesso de rede a domínios `supabase.co`
- * (confirmado pela mesma política de egress que bloqueia `binaries.prisma.sh`),
- * então o caminho JWKS não pode ser testado aqui — só o caminho HS256
- * (compartilhado), que é suportado nativamente sem rede. Registrado como
- * item a confirmar quando o projeto Supabase real for provisionado (ver
- * docs/PENDENCIAS.md).
- *
- * Este código NUNCA foi executado contra um token real emitido por um
- * projeto Supabase de verdade neste ambiente (sem credencial/rede) — foi
- * validado com tokens sintéticos no formato exato do Supabase (mesma
- * assinatura HS256, mesmas claims `sub`/`aud`/`role`/`exp`), o que prova a
- * lógica de verificação e extração, mas não a integração fim-a-fim real.
- */
+const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
+/** Verificação de JWTs do projeto Supabase configurado, sem confiar em claims do cliente. */
 export interface SupabaseJwtPayload {
-  sub: string; // Supabase auth.users.id — igual ao User.authUserId da aplicação
-  aud: string; // deve ser "authenticated"
-  role: string; // role do Postgres do Supabase (ex.: "authenticated") — NÃO é o papel de negócio (PATIENT/DOCTOR/ADMIN)
-  email?: string;
+  sub: string;
+  aud: string;
+  role: "authenticated";
+  aal: "aal1" | "aal2";
   exp: number;
 }
 
 export class InvalidSupabaseTokenError extends Error {
-  constructor(reason: string) {
-    super(`Token Supabase inválido: ${reason}`);
+  constructor() {
+    super("Token Supabase inválido");
     this.name = "InvalidSupabaseTokenError";
   }
 }
 
-function getSupabaseJwtSecret(): string {
-  const secret = process.env.SUPABASE_JWT_SECRET;
-  if (!secret) throw new Error("SUPABASE_JWT_SECRET não configurada");
-  return secret;
+function projectUrl(): URL {
+  const raw = process.env.SUPABASE_URL;
+  if (!raw) throw new Error("SUPABASE_URL não configurada");
+  const url = new URL(raw);
+  if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
+    throw new Error("SUPABASE_URL deve ser a origem HTTPS do projeto");
+  }
+  return url;
 }
 
-export function verifySupabaseAccessToken(token: string): SupabaseJwtPayload {
+export async function verifySupabaseAccessToken(token: string): Promise<SupabaseJwtPayload> {
+  const origin = projectUrl().origin;
+  const issuer = `${origin}/auth/v1`;
+  const mode = process.env.SUPABASE_JWT_MODE ?? "jwks";
+  let key;
+  let algorithms: string[];
+  if (mode === "jwks") {
+    let jwks = jwksCache.get(issuer);
+    if (!jwks) {
+      jwks = createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`));
+      jwksCache.set(issuer, jwks);
+    }
+    key = jwks;
+    algorithms = ["RS256", "ES256", "EdDSA"];
+  } else if (mode === "legacy-hs256") {
+    const secret = process.env.SUPABASE_JWT_SECRET;
+    if (!secret || secret.startsWith("CHANGE_ME")) throw new Error("SUPABASE_JWT_SECRET não configurada");
+    key = new TextEncoder().encode(secret);
+    algorithms = ["HS256"];
+  } else {
+    throw new Error("SUPABASE_JWT_MODE inválido");
+  }
+
   try {
-    const decoded = jwt.verify(token, getSupabaseJwtSecret(), { algorithms: ["HS256"] });
-    if (typeof decoded === "string") throw new InvalidSupabaseTokenError("payload não é um objeto");
-    const { sub, aud, role, email, exp } = decoded as Record<string, unknown>;
-    if (typeof sub !== "string" || typeof aud !== "string" || typeof role !== "string" || typeof exp !== "number") {
-      throw new InvalidSupabaseTokenError("claims obrigatórias do Supabase ausentes ou malformadas");
+    const { payload } = await jwtVerify(token, key, { issuer, audience: "authenticated", algorithms });
+    if (typeof payload.sub !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.sub) ||
+        payload.role !== "authenticated" || typeof payload.exp !== "number" ||
+        (payload.aal !== undefined && payload.aal !== "aal1" && payload.aal !== "aal2")) {
+      throw new InvalidSupabaseTokenError();
     }
-    if (aud !== "authenticated") {
-      throw new InvalidSupabaseTokenError(`aud inesperado: ${aud}`);
-    }
-    return { sub, aud, role, email: typeof email === "string" ? email : undefined, exp };
-  } catch (err) {
-    if (err instanceof InvalidSupabaseTokenError) throw err;
-    throw new InvalidSupabaseTokenError((err as Error).message);
+    return { sub: payload.sub, aud: "authenticated", role: "authenticated", aal: payload.aal === "aal2" ? "aal2" : "aal1", exp: payload.exp };
+  } catch {
+    throw new InvalidSupabaseTokenError();
   }
 }

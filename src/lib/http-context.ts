@@ -58,7 +58,7 @@ async function resolveDoctorId(userId: string): Promise<string | null> {
 
 function getAuthMode(): "supabase" | "development" {
   const mode = process.env.AUTH_MODE;
-  if (process.env.NODE_ENV === "production" && mode !== "supabase") {
+  if (process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging" || process.env.APP_ENV === "production") {
     return "supabase";
   }
   return mode === "supabase" ? "supabase" : "development";
@@ -77,12 +77,16 @@ export async function resolveAppContext(headers: Headers): Promise<HttpResolvedC
   if (authMode === "supabase") {
     let supabasePayload;
     try {
-      supabasePayload = verifySupabaseAccessToken(token);
+      supabasePayload = await verifySupabaseAccessToken(token);
     } catch (err) {
       if (err instanceof InvalidSupabaseTokenError) throw new UnauthorizedError(err.message);
       throw err;
     }
     identity = await resolveBusinessIdentityFromAuthUserId(supabasePayload.sub);
+    if ((identity.role === "DOCTOR" || identity.role === "ADMIN") && supabasePayload.aal !== "aal2") {
+      throw new UnauthorizedError("MFA precisa ser concluído nesta sessão");
+    }
+    identity.mfaVerified = supabasePayload.aal === "aal2";
   } else {
     let devPayload;
     try {

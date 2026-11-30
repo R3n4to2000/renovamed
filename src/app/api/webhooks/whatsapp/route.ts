@@ -18,6 +18,11 @@ import { patientService } from "@/modules/patient/application/patient.service";
  *   propriedade (ver docs/PENDENCIAS.md); tratado como DESCONHECIDO.
  */
 export async function POST(request: Request): Promise<Response> {
+  // Sem adapter de assinatura do provedor, o número no corpo é forjável.
+  // O webhook só pode receber mensagens locais de teste até a integração real.
+  if (process.env.NODE_ENV === "production" || !["development", "test"].includes(process.env.APP_ENV ?? "development")) {
+    return Response.json({ error: "webhook indisponível" }, { status: 503 });
+  }
   const body = (await request.json()) as { from: string; text: string; externalMessageId: string };
   if (!body.from || !body.text || !body.externalMessageId) {
     return Response.json({ error: "payload inválido" }, { status: 400 });

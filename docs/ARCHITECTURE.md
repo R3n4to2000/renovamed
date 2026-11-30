@@ -63,4 +63,4 @@ Consome eventos do Engine e reage: apresentação única, notificação de check
 
 ## Banco de Dados
 
-PostgreSQL 16. 14 migrations (histórico completo preservado). 31 tabelas. Dois roles: app_migrator (superuser, só DDL) e app_runtime (privilégios mínimos).
+PostgreSQL 16. 14 migrations SQL (histórico completo preservado). 31 tabelas no baseline histórico. Local/CI usam `app_migrator` (superuser só para DDL) e `app_runtime` (privilégios mínimos). No Supabase, o role administrativo disponível não é SUPERUSER; validar grants/RLS remotamente antes de aplicar migrations.

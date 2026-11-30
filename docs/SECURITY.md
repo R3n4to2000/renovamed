@@ -1,5 +1,7 @@
 # Renovamed — Segurança da Fundação (Fatia 1)
 
+> Atualização de ativação (30/11/2026): este documento descreve testes históricos locais. A sessão Supabase agora exige `aal2` para médico/admin, além do cadastro de MFA; JWT aceita JWKS assimétrico ou modo legado explícito. O webhook WhatsApp sem assinatura está indisponível fora do desenvolvimento. RLS remoto e MFA real continuam **não validados**. Consulte `PRODUCTION-READINESS.md`.
+
 Este documento descreve o modelo de segurança efetivamente implementado e testado na Fundação do Renovamed. Não é um documento de política — é uma descrição técnica do que existe.
 
 ---
@@ -31,7 +33,7 @@ Ativado em 12 tabelas: `patients`, `doctors`, `doctor_patient_assignments`, `tre
 
 `src/lib/http-context.ts` implementa `resolveAppContext(headers)`:
 
-- Extrai `Authorization: Bearer <token>` e verifica a assinatura via `src/lib/session-token.ts` (HMAC-SHA256, placeholder pré-Supabase Auth — ver PENDENCIAS.md).
+- Extrai `Authorization: Bearer <token>`. Em desenvolvimento verifica token local HMAC; em staging/produção verifica JWT Supabase via JWKS assimétrico (padrão) ou HS256 legado explicitamente configurado. A integração com projeto Supabase real ainda não foi testada.
 - `patientId`/`doctorId` são **derivados por consulta ao banco** a partir do `userId` verificado — nunca aceitos de um campo enviado pelo cliente.
 - `tenantId` é uma constante fixa do servidor (`SINGLE_TENANT_ID`) — nunca lido de header.
 - Headers como `x-user-role` e `x-tenant-id` são **conscientemente ignorados** — testado explicitamente (`tests/integration/http-context.test.ts`, Regressões 4 e 5).
@@ -41,7 +43,7 @@ Ativado em 12 tabelas: `patients`, `doctors`, `doctor_patient_assignments`, `tre
 
 ## 4. MFA
 
-`IdentityService.assertLoginAllowed()` bloqueia login de `DOCTOR`/`ADMIN` sem `mfaEnabled=true` — testado (`foundation.test.ts`). O claim `mfaVerified` viaja no token de sessão e é exposto no contexto resolvido (`ctx.mfaVerified`) para checagens adicionais por rota, quando necessário.
+`IdentityService.assertLoginAllowed()` bloqueia login local de `DOCTOR`/`ADMIN` sem `mfaEnabled=true`. Em modo Supabase, `resolveAppContext` exige `aal2` para esses papéis além do cadastro de MFA. Habilitar o fator sem concluir o desafio produz `aal1` e é rejeitado. Testes atuais usam JWT sintético; validação contra Supabase real segue pendente.
 
 ---
 
@@ -51,7 +53,7 @@ Ativado em 12 tabelas: `patients`, `doctors`, `doctor_patient_assignments`, `tre
 
 **HMAC para lookup (não reversível):** `Patient.cpfHash` (HMAC-SHA256, chave `FIELD_HASH_SECRET`) — usado exclusivamente para a constraint `UNIQUE` e busca por CPF; nunca decodificado, nunca logado.
 
-**Gerenciamento/versionamento/rotação de chaves:** **não implementado nesta fatia** (BLOCKER registrado em PENDENCIAS.md). O esquema atual assume uma única chave ativa — rotação real exigiria versionar o payload cifrado (ex.: prefixo `v1:`/`v2:`) e um processo de re-criptografia em lote. Antes de qualquer dado real de paciente, isso precisa existir, e as chaves precisam sair de `.env` para um KMS gerenciado.
+**Gerenciamento/versionamento/rotação de chaves:** o código atual suporta prefixo de versão no payload e inclui script de rotação; testes unitários verificam leitura de versões antigas. KMS gerenciado, execução e ensaio operacional da rotação com dados reais ainda não existem. Segredos ficam em variáveis de ambiente de desenvolvimento, nunca no repositório.
 
 **Testado:** valor cifrado nunca contém o texto original (`sensitive-data.test.ts`, `final-adversarial.test.ts` — verificação direta na coluna do banco, não só na função de cifra).
 
@@ -83,7 +85,7 @@ Ativado em 12 tabelas: `patients`, `doctors`, `doctor_patient_assignments`, `tre
 
 ## 10. Diferença Entre Role de Migration e Runtime
 
-- `app_migrator` — superuser, usado **só** para aplicar migrations (`MIGRATE_DATABASE_URL`). Nunca usado pela aplicação em runtime.
+- `app_migrator` — superuser **somente no PostgreSQL local/CI**. No Supabase, `postgres` não é SUPERUSER; usar conta administrativa disponível para migrations, separada do runtime, e validar privilégios no projeto real.
 - `app_runtime` — privilégios restritos (`DATABASE_URL`): sem DDL, sem `UPDATE`/`DELETE` em `audit_logs`, sem `DELETE` em entidades de retenção (patients, treatments, subscriptions, adesoes, eligibility_decisions, clinical_events, conversation_messages, communication_consents, subscription_status_transitions). Testado explicitamente que `app_runtime` não executa `CREATE TABLE`/`ALTER TABLE` (`final-adversarial.test.ts`).
 
 ---

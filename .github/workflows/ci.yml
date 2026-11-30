@@ -51,6 +51,9 @@ jobs:
       SESSION_TOKEN_SECRET: "ci-only-session-secret-never-used-in-prod"
       AUTH_MODE: "development"
       SUPABASE_JWT_SECRET: "ci-only-fake-supabase-secret-for-testing-only"
+      SUPABASE_URL: "https://test.supabase.co"
+      SUPABASE_JWT_MODE: "legacy-hs256"
+      APP_ENV: "test"
 
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +65,12 @@ jobs:
 
       - name: Instalar dependências
         run: npm ci
+
+      - name: Auditar dependências de runtime
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Validar schema Prisma
+        run: npm run prisma:generate
 
       - name: Criar roles e banco de dados (ambiente limpo)
         run: |

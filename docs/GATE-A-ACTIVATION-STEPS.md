@@ -1,22 +1,21 @@
 # Renovamed — Production Activation, Gate A: Passo a Passo para o André
 
-Este documento existe porque o ambiente de execução usado para desenvolver o Renovamed não tem acesso de rede a nenhum provedor de nuvem (Supabase, Vercel, AWS, GCP — todos bloqueados por política de egress: host_not_allowed, testado e confirmado nesta sessão). Isso não é falta de uma chave de API — é um bloqueio estrutural de rede do sandbox. Por isso, o Gate A não pode ser executado por mim; precisa ser executado por você, seguindo os passos abaixo. O código já está pronto para receber essas credenciais sem nenhuma mudança adicional.
+Estado em 30/11/2026: o Gate A ainda não foi validado contra infraestrutura remota. Este procedimento exige um projeto dedicado de staging, credenciais apropriadas e execução controlada. Ver `docs/PRODUCTION-READINESS.md` para os bloqueios de software e evidências atuais. Não tratar o healthcheck como prova de migração completa ou de fluxos humanos.
 
 ## 1. Criar o projeto Supabase
 
 1. Acesse supabase.com/dashboard e crie um projeto novo chamado renovamed-staging.
-2. Em Project Settings > API, anote: Project URL (SUPABASE_URL), anon public key (SUPABASE_ANON_KEY).
-3. Em Project Settings > API > JWT Settings, copie o JWT Secret (SUPABASE_JWT_SECRET).
-4. Em Project Settings > Database, copie a connection string com o usuário postgres (superuser) para MIGRATE_DATABASE_URL.
+2. Anote a URL do projeto e a chave publicável. Configure `SUPABASE_JWT_MODE=jwks` para chaves assimétricas; confira as chaves em `https://<projeto>.supabase.co/auth/v1/.well-known/jwks.json`.
+3. Use o segredo JWT legado (`SUPABASE_JWT_MODE=legacy-hs256`) só se o projeto realmente usar HS256. Não configure chave `service_role` no runtime web.
+4. Obtenha a URL direta de banco para a etapa de migration, separada da URL de runtime com pooler e role restrito. Não copie a URL de migration para as variáveis do deploy web.
 5. Em Authentication > Providers, habilite Email.
 6. Em Authentication > MFA, habilite TOTP.
 
-## 2. Criar os roles restritos no banco
+## 2. Criar o role restrito de runtime
 
-Conecte via psql usando a connection string de superuser:
+Conecte via cliente SQL autorizado com o `postgres` administrativo do projeto. Supabase **não concede SUPERUSER** ao `postgres` nem permite criar outro superusuário; não execute as instruções antigas de `CREATE ROLE ... SUPERUSER`. Valide as permissões disponíveis antes de aplicar as migrations. Documentação: [roles e limites de superusuário](https://supabase.com/docs/guides/database/postgres/roles-superuser).
 
 ```sql
-CREATE ROLE app_migrator LOGIN PASSWORD 'SENHA_FORTE_AQUI' SUPERUSER;
 CREATE ROLE app_runtime LOGIN PASSWORD 'OUTRA_SENHA_FORTE_AQUI';
 GRANT CONNECT ON DATABASE postgres TO app_runtime;
 ```
@@ -24,7 +23,7 @@ GRANT CONNECT ON DATABASE postgres TO app_runtime;
 ## 3. Aplicar as 14 migrations (sem modificá-las)
 
 ```bash
-export MIGRATE_DATABASE_URL="postgresql://app_migrator:SENHA@db.SEU_PROJETO.supabase.co:5432/postgres"
+export MIGRATE_DATABASE_URL="postgresql://postgres:SENHA@db.SEU_PROJETO.supabase.co:5432/postgres"
 for f in prisma/migrations/*.sql; do
   psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
 done
@@ -40,7 +39,7 @@ Resultado esperado: 31 tabelas, 0 divergências, 0 órfãs.
 
 ## 5. Configurar as variáveis de ambiente
 
-Use .env.staging.example como template. Preencha com os valores reais. Nunca commite o .env preenchido.
+Use `.env.staging.example` como template. Configure `APP_ENV=staging`, `AUTH_MODE=supabase`, chave de campo válida e segredo HMAC forte. Credenciais reais ficam no secrets manager. `MIGRATE_DATABASE_URL` fica exclusivamente no runner de migrations; o deploy web usa só `DATABASE_URL` do `app_runtime`. Teste que esse role não possui DDL nem BYPASSRLS e que as policies restringem pacientes/médicos.
 
 ## 6. Deploy no Vercel
 
@@ -54,14 +53,16 @@ Use .env.staging.example como template. Preencha com os valores reais. Nunca com
 node scripts/seed-staging.mjs
 ```
 
-Depois, crie manualmente um paciente fictício, um médico fictício (com MFA habilitado) e um admin fictício.
+Depois, crie contas fictícias no Supabase Auth e os vínculos correspondentes em `users` de forma auditada. Médico e admin precisam de TOTP verificado e sessão com `aal2`. O repositório ainda não fornece um fluxo de cadastro/login Supabase completo pela interface; implemente e valide esse fluxo antes de declarar a jornada aprovada.
 
 ## 8. Validar
 
 - `curl https://SEU_APP.vercel.app/api/health` deve retornar healthy: true.
 - POST /api/dev-login deve retornar 403 (confirma que AUTH_MODE=supabase bloqueou o dev-login).
-- Login humano pelo navegador como paciente, médico (MFA) e admin (MFA).
+- Login humano pelo navegador como paciente, médico (MFA `aal2`) e admin (MFA `aal2`) quando o fluxo real estiver implementado.
+- Conferir a política de `conversations` da migration 0014 e a consistência completa de schema com o banco remoto.
+- Verificar que o webhook WhatsApp retorna 503 até existir autenticação de provedor; não habilite inbound sem assinatura validada.
 
 ## 9. Depois de tudo isso
 
-Volte com a URL de staging publicada e confirmação de que os passos 3, 4 e 8 funcionaram.
+Registre a URL de staging, execução das migrations, resultado de consistência, testes adversariais remotos, MFA e RLS em `docs/PRODUCTION-READINESS.md`. Gate A permanece BLOQUEADO até todas as evidências existirem.

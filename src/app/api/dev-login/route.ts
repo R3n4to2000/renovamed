@@ -18,7 +18,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 export async function POST(request: Request): Promise<Response> {
   const isProduction = process.env.NODE_ENV === "production";
   const authModeIsSupabase = process.env.AUTH_MODE === "supabase";
-  if (isProduction || authModeIsSupabase) {
+  if (isProduction || authModeIsSupabase || (process.env.APP_ENV && !["development", "test"].includes(process.env.APP_ENV))) {
     return Response.json({ error: "dev-login desabilitado — AUTH_MODE=supabase ou ambiente de produção" }, { status: 403 });
   }
 

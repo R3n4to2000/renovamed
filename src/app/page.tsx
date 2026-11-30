@@ -1,8 +1,8 @@
 export default function Home() {
   return (
     <main>
-      <h1>Renovamed — Fatia 1</h1>
-      <p>Fundação em construção. Ver docs/ para status completo.</p>
+      <h1>Renovamed</h1>
+      <p>Plataforma de continuidade de tratamento da Plenno Medical.</p>
     </main>
   );
 }

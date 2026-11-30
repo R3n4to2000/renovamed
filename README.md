@@ -24,4 +24,4 @@ Next.js (App Router) + TypeScript + PostgreSQL 16 + `pg` (node-postgres) — ver
 
 ## Status
 
-**Piloto interno: GO.** Piloto externo e lançamento comercial dependem de ativação de produção (credenciais/fornecedores/aprovações — nunca funcionalidade faltante). Ver `docs/PILOT-READINESS.md`.
+**MVP local histórico concluído; produção: NO-GO.** O Gate A remoto não foi validado e o fluxo de login Supabase pela interface ainda falta. Consulte [`docs/PRODUCTION-READINESS.md`](docs/PRODUCTION-READINESS.md) para evidências e bloqueios atuais. O piloto interno histórico usou somente dados fictícios e adapters simulados.

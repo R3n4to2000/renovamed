@@ -1,5 +1,7 @@
 # Renovamed — Pendências (Fundação, estado final)
 
+> Esta é uma lista histórica da Fundação e contém itens desatualizados. O estado atual, prioridades e responsáveis para ativação estão em `PRODUCTION-READINESS.md` e `brain/pendencias.md` (30/11/2026). Em particular, há suporte a chaves de campo versionadas, mas KMS e rotação operacional real seguem pendentes; Supabase JWT tem verificação implementada, mas o fluxo de login e staging real não estão validados.
+
 Classificação: **BLOCKER** (impede produção), **ANTES DO PILOTO** (necessário antes de pacientes reais), **ANTES DA ESCALA** (necessário antes de volume relevante), **MELHORIA FUTURA** (não bloqueia nada, é ganho incremental).
 
 Itens marcados **[RESOLVIDO NESTA RODADA]** foram fechados na rodada de hardening final e são mantidos aqui só para rastreabilidade histórica.

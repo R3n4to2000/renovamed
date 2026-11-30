@@ -1,10 +1,12 @@
 # Renovamed — Staging Formal
 
+> Estado atual: preparação local. Nenhum projeto Supabase, deploy ou jornada remota foi validado nesta execução. Ver `PRODUCTION-READINESS.md`.
+
 ## Healthcheck
-`GET /api/health` — verifica conectividade com o banco, se `AUTH_MODE` é seguro para o ambiente (produção nunca aceita `development`), e se as migrations mais recentes foram aplicadas. Retorna 503 se qualquer checagem falhar.
+`GET /api/health` verifica conectividade, configuração básica e marcador estrutural da migration 0014. Retorna 503 se falhar. O marcador não substitui a checagem completa de schema nem testes de RLS/MFA.
 
 ## Variáveis de Ambiente
-Ver `.env.staging.example`. Diferença crítica: `AUTH_MODE=supabase` (nunca `development`) e `NODE_ENV=production`. Nenhum secret real neste repositório.
+Ver `.env.staging.example`: `APP_ENV=staging`, `AUTH_MODE=supabase`, `NODE_ENV=production`. Nenhum secret real neste repositório. O runtime web não recebe `MIGRATE_DATABASE_URL` nem `service_role`.
 
 ## Seed
 `scripts/seed-staging.mjs` — 100% fictício (planos, categoria, questionário). Nunca cria paciente/médico diretamente no banco — isso exigiria um `authUserId` real do Supabase Auth de staging; contas de teste devem vir do fluxo real de cadastro.
@@ -31,6 +33,8 @@ Não populada por nenhum seed de staging/produção — só testes criam regras,
 | PrescriptionProviderPort | fakePrescriptionProvider | src/ports/fakes.ts |
 | IntentClassifierPort | stagingIntentClassifier — heurística, não LLM | src/ports/fakes.ts |
 | AnswerStructurerPort | stagingAnswerStructurer — regex simples | src/ports/fakes.ts |
-| Auth | Supabase Auth real (verificação offline) — não testado contra projeto real (sem rede/credencial) | src/lib/supabase-auth.ts |
+| Auth | Verificação de JWT via JWKS ou HS256 legado, sem fluxo de login Supabase na interface; só tokens sintéticos testados | src/lib/supabase-auth.ts |
+
+Webhook WhatsApp sem assinatura de provedor retorna 503 em staging. Simulações permanecem exclusivas de staging com dados fictícios. Produção com `APP_ENV=production` bloqueia adapters simulados e o healthcheck permanece 503 até haver integração real.
 
 Todos os adapters staging têm o prefixo `fake`/`staging` no próprio nome.

@@ -12,7 +12,7 @@ Este documento permite que outro desenvolvedor rode o projeto do zero sem depend
 ```bash
 git clone <repo>
 cd renovamed
-npm install
+npm ci
 ```
 
 ## 2. Subir o PostgreSQL
@@ -50,6 +50,8 @@ Edite `.env` preenchendo:
 Nunca use os mesmos valores de produção em desenvolvimento, e nunca commite `.env` (já está no `.gitignore`).
 
 ## 5. Aplicar as migrations (em ordem, do zero)
+
+O histórico deste repositório é SQL puro em `prisma/migrations/*.sql`. Os scripts npm `prisma:migrate` e `prisma:deploy` usam Prisma Migrate e **não** aplicam esses arquivos. Use apenas o procedimento SQL abaixo em banco descartável/vazio e o procedimento de Gate A para staging autorizado. Nunca rode a suíte de testes (`resetTestData` apaga dados de teste) contra banco de staging/produção.
 
 ```bash
 for f in prisma/migrations/*.sql; do
@@ -98,6 +100,10 @@ npm run dev
 
 ## O Que Este Runbook Não Cobre (fora do escopo desta fatia)
 
-- Deploy em produção (Vercel/Supabase) — depende de decisões ainda pendentes (ver `docs/PENDENCIAS.md`).
-- Login real de usuários (Supabase Auth) — o mecanismo de sessão atual (`SESSION_TOKEN_SECRET`) é um placeholder de desenvolvimento.
-- Rotação de chaves de criptografia em produção.
+- Deploy em produção (Vercel/Supabase) — ver `docs/GATE-A-ACTIVATION-STEPS.md` e `docs/PRODUCTION-READINESS.md`.
+- Login real de usuários (Supabase Auth) — a verificação de JWT existe; a interface de login/cadastro/MFA ainda não.
+- KMS e rotação operacional de chaves em produção.
+
+## Graphify
+
+Consulte `docs/GRAPHIFY.md`. O grafo é local, opcional e nunca deve incluir `.env`, dados clínicos ou dumps.
