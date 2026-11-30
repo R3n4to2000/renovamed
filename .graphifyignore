@@ -23,6 +23,9 @@
 **/credentials/
 **/uploads/
 **/backups/
+**/.local-backups/
+**/SSL/
+**/supabase/.temp/
 **/exports/
 **/fixtures/private/
 **/node_modules/
@@ -34,6 +37,8 @@
 **/graphify-out/
 **/.graphify-clean/
 **/.graphify-phase2/
+**/.graphify-phase3/
+**/.graphify-phase3b/
 **/.graphify-auth/
 **/.graphify-final/
 **/.graphify-final2/

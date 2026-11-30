@@ -10,3 +10,13 @@ Consulte prioridades, responsáveis e passos em `docs/PRODUCTION-READINESS.md`.
 - P1: rate limiting distribuído e CSP com nonce, validados no domínio HTTPS real.
 - P1: adapters reais, assinatura de webhooks, testes de contrato e aprovações clínicas/jurídicas/comerciais.
 - P2: auditoria npm zerada, secret scanning no CI e Graphify SQL local concluídos; confirmar execução remota e revisar histórico de secrets no GitHub.
+
+## Fase 3 — atualização em 30/11/2026
+
+- Resolvido: classificação do Supabase como staging fictício; CA local em caminho e Base64, SSL enforcement, TLS/hostname, `DATABASE_URL` com `app_runtime`, grants e roles sem DDL/BYPASSRLS.
+- Resolvido para o commit da Fase 2: [CI remoto 46520309802](https://github.com/R3n4to2000/renovamed/actions/runs/46520309802), seis jobs aprovados. Reexecutar após commit das alterações da Fase 3.
+- P0: plano Free sem backup gerenciado; dump local de `public` restaurado com sucesso, mas falta backup/restore completo de Auth/Storage e cópia protegida fora do repositório. Após evidência, executar reconhecimento auditável das 14 migrations; zero histórico remoto hoje.
+- Resolvido no painel Vercel: `MIGRATE_DATABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` ficaram restritas a Production, com valores preservados. Confirmar a ausência das duas no próximo deploy Preview.
+- P0: configurar `APP_ENV`, CA, JWT, URL de `app_runtime` e `APP_BASE_URL` de staging na Vercel, reimplantar Preview protegido e validar healthcheck/callbacks. A URL de migration direta falha DNS; obter Session Pooler administrativo separado para operações controladas.
+- P0: comprovar Auth real (paciente, médico, admin), e-mail, recuperação, TOTP/`aal2`, RLS comportamental e Playwright remoto com contas fictícias. Não usar suíte destrutiva no Supabase.
+- P0: KMS/secrets, rate limiting distribuído, monitoramento, alertas e Outbox simulada/agendada ainda sem evidência operacional.

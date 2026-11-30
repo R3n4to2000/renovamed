@@ -14,3 +14,8 @@ graphify-out/
 .graphify-final2/
 playwright-report/
 test-results/
+SSL/
+supabase/.temp/
+.local-backups/
+.graphify-phase3/
+.graphify-phase3b/

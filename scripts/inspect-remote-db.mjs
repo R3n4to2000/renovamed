@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { checkServerIdentity } from "node:tls";
 import { parse } from "dotenv";
 import pg from "pg";
 
@@ -20,11 +21,17 @@ const client = new pg.Client({
 });
 try {
   await client.connect();
+  const stream = client.connection.stream;
+  const peer = stream.getPeerCertificate?.();
+  if (stream.encrypted !== true || stream.authorized !== true || !peer ||
+      checkServerIdentity(url.hostname, peer)) {
+    throw new Error("TLS do cliente não foi verificado");
+  }
   await client.query("BEGIN READ ONLY");
   const one = async (sql) => (await client.query(sql)).rows[0];
   const meta = await one(`SELECT current_database() AS database, current_user AS role,
     current_setting('server_version') AS version,
-    (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS tls`);
+    (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS backend_tls`);
   const objects = await one(`SELECT count(*)::int AS tables,
     count(*) FILTER (WHERE rowsecurity)::int AS rls_tables
     FROM pg_tables WHERE schemaname = 'public'`);
@@ -38,7 +45,8 @@ try {
     database: meta.database,
     role: meta.role,
     version: meta.version,
-    tls: meta.tls,
+    client_tls_verified: true,
+    backend_tls: meta.backend_tls,
     ...objects,
     ...history,
     ...roles,
