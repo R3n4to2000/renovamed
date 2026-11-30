@@ -10,11 +10,81 @@ name: CI — Renovamed (Fundação)
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/production-readiness]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Auditar runtime e desenvolvimento
+        run: npm audit --audit-level=high
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  production-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
   build-and-test:
     runs-on: ubuntu-latest
 
@@ -54,20 +124,20 @@ jobs:
       SUPABASE_URL: "https://test.supabase.co"
       SUPABASE_JWT_MODE: "legacy-hs256"
       APP_ENV: "test"
+      MIGRATION_TARGET: "test"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Instalar dependências
         run: npm ci
-
-      - name: Auditar dependências de runtime
-        run: npm audit --omit=dev --audit-level=high
 
       - name: Validar schema Prisma
         run: npm run prisma:generate
@@ -80,24 +150,10 @@ jobs:
           psql -c "GRANT CONNECT ON DATABASE renovamed_ci TO app_runtime;"
 
       - name: Aplicar todas as migrations (0001 → última), em ordem
-        run: |
-          set -e
-          for f in prisma/migrations/*.sql; do
-            echo "Aplicando $f"
-            psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
-          done
+        run: npm run migrations:apply
 
       - name: Checagem de consistência schema.prisma × banco
         run: node scripts/check-schema-consistency.mjs
 
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
       - name: Testes (unitários + integração + RLS + adversariais)
         run: npm test
-
-      - name: Build
-        run: npm run build

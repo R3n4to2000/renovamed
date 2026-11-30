@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
+import { logout } from "@/app/auth/actions";
 import { engagementCoverageService } from "@/modules/camilla/application/engagement-coverage.service";
 
 function Stat({ label, value }: { label: string; value: string | number }) {
@@ -14,7 +15,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 
 export default async function AdminOverviewPage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "ADMIN") redirect("/dev-login");
+  if (!ctx || ctx.role !== "ADMIN") redirect(loginRoute());
 
   const stats = await withContext(ctx, async (client) => {
     const q = (sql: string) => client.query<{ c: string }>(sql).then((r) => Number(r.rows[0].c));
@@ -34,6 +35,7 @@ export default async function AdminOverviewPage() {
   return (
     <main style={{ maxWidth: 720, margin: "40px auto", fontFamily: "sans-serif" }}>
       <h1>Renovamed — Visão Geral</h1>
+      <form action={logout}><button type="submit">Sair</button></form>
       <nav style={{ marginBottom: 20 }}>
         <a href="/admin" style={{ marginRight: 12 }}>Visão Geral</a>
         <a href="/admin/corpo-clinico" style={{ marginRight: 12 }}>Corpo Clínico</a>

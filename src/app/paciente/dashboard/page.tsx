@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
+import { logout } from "@/app/auth/actions";
 
 interface TreatmentView {
   treatment_id: string;
@@ -15,7 +16,7 @@ interface TreatmentView {
 
 export default async function PatientDashboardPage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "PATIENT" || !ctx.patientId) redirect("/dev-login");
+  if (!ctx || ctx.role !== "PATIENT" || !ctx.patientId) redirect(loginRoute());
 
   const treatments = await withContext(ctx, async (client) => {
     const { rows } = await client.query<TreatmentView>(
@@ -52,6 +53,7 @@ export default async function PatientDashboardPage() {
   return (
     <main style={{ maxWidth: 480, margin: "40px auto", fontFamily: "sans-serif" }}>
       <h1>Meu acompanhamento</h1>
+      <form action={logout}><button type="submit">Sair</button></form>
       {treatments.length === 0 && <p>Nenhum tratamento ativo ainda.</p>}
       {treatments.map((t) => (
         <section key={t.treatment_id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 }}>

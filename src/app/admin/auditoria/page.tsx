@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
 
 interface AuditRow {
@@ -12,7 +12,7 @@ interface AuditRow {
 
 export default async function AdminAuditoriaPage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "ADMIN") redirect("/dev-login");
+  if (!ctx || ctx.role !== "ADMIN") redirect(loginRoute());
 
   const logs = await withContext(ctx, (client) =>
     client

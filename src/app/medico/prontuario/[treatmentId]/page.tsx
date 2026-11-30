@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
 import { timelineService } from "@/modules/continuity/application/timeline.service";
 import { recordDoctorDecisionCommand } from "@/modules/decision/application/doctor-decision.commands";
@@ -18,9 +18,10 @@ const ACTIONS: DoctorDecisionAction[] = [
   "END_TREATMENT",
 ];
 
-export default async function ProntuarioPage({ params }: { params: { treatmentId: string } }) {
+export default async function ProntuarioPage({ params }: { params: Promise<{ treatmentId: string }> }) {
+  const { treatmentId } = await params;
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "DOCTOR" || !ctx.doctorId) redirect("/dev-login");
+  if (!ctx || ctx.role !== "DOCTOR" || !ctx.doctorId) redirect(loginRoute());
 
   const treatment = await withContext(ctx, (client) =>
     client
@@ -28,7 +29,7 @@ export default async function ProntuarioPage({ params }: { params: { treatmentId
         `SELECT t.id, t.status, t.next_review_due_at, p.full_name AS patient_full_name, cc.name AS category_name
          FROM treatments t JOIN patients p ON p.id = t.patient_id JOIN category_configs cc ON cc.id = t.category_config_id
          WHERE t.id = $1`,
-        [params.treatmentId]
+        [treatmentId]
       )
       .then((r) => r.rows[0])
   );
@@ -37,17 +38,17 @@ export default async function ProntuarioPage({ params }: { params: { treatmentId
     return <main style={{ padding: 40 }}>Tratamento não encontrado (ou fora da sua carteira).</main>;
   }
 
-  const timeline = await withContext(ctx, (client) => timelineService.getTreatmentTimelineForDoctor(client, params.treatmentId));
+  const timeline = await withContext(ctx, (client) => timelineService.getTreatmentTimelineForDoctor(client, treatmentId));
   const openIntercorrencias = await withContext(ctx, (client) =>
     client
-      .query(`SELECT id, description, status FROM intercorrencias WHERE treatment_id = $1 AND status != 'RESOLVED'`, [params.treatmentId])
+      .query(`SELECT id, description, status FROM intercorrencias WHERE treatment_id = $1 AND status != 'RESOLVED'`, [treatmentId])
       .then((r) => r.rows)
   );
 
   async function registerDecision(formData: FormData) {
     "use server";
     const freshCtx = await getServerAppContext();
-    if (!freshCtx || freshCtx.role !== "DOCTOR" || !freshCtx.doctorId) redirect("/dev-login");
+    if (!freshCtx || freshCtx.role !== "DOCTOR" || !freshCtx.doctorId) redirect(loginRoute());
 
     const action = formData.get("action") as DoctorDecisionAction;
     const note = String(formData.get("note") ?? "") || undefined;
@@ -56,7 +57,7 @@ export default async function ProntuarioPage({ params }: { params: { treatmentId
     const resolveIntercorrenciaId = (formData.get("resolveIntercorrenciaId") as string) || undefined;
 
     await recordDoctorDecisionCommand(freshCtx, {
-      treatmentId: params.treatmentId,
+      treatmentId,
       doctorId: freshCtx.doctorId,
       action,
       note,
@@ -64,7 +65,7 @@ export default async function ProntuarioPage({ params }: { params: { treatmentId
       resolveIntercorrenciaId,
     });
 
-    redirect(`/medico/prontuario/${params.treatmentId}`);
+    redirect(`/medico/prontuario/${treatmentId}`);
   }
 
   return (

@@ -1,5 +1,23 @@
 import { Pool, type PoolClient } from "pg";
 
+export function runtimeConnection() {
+  const raw = process.env.DATABASE_URL;
+  const controlled = process.env.APP_ENV === "staging" || process.env.APP_ENV === "production";
+  if (!controlled) return { connectionString: raw };
+  if (!raw) throw new Error("DATABASE_URL ausente");
+  const url = new URL(raw);
+  if (decodeURIComponent(url.username).split(".")[0] !== "app_runtime") {
+    throw new Error("DATABASE_URL de runtime deve usar app_runtime");
+  }
+  const encodedCa = process.env.SUPABASE_DB_CA_CERT_BASE64;
+  if (!encodedCa) throw new Error("SUPABASE_DB_CA_CERT_BASE64 ausente para TLS verificado");
+  const ca = Buffer.from(encodedCa, "base64").toString("utf8");
+  if (!ca.includes("-----BEGIN CERTIFICATE-----")) throw new Error("CA do banco inválida");
+  // node-postgres pode sobrescrever `ssl` se sslmode estiver na URL.
+  for (const key of ["sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(key);
+  return { connectionString: url.toString(), ssl: { ca, rejectUnauthorized: true } };
+}
+
 /**
  * Camada de infraestrutura de acesso a dados.
  *
@@ -12,7 +30,7 @@ import { Pool, type PoolClient } from "pg";
  */
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  ...runtimeConnection(),
   max: 2,
   connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 10000,

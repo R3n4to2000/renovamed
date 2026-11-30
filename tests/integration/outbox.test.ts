@@ -22,7 +22,7 @@ describe("Outbox — propriedade central: falha externa nunca desfaz a mutação
     const { treatment, doctor, patient } = await createActiveTreatment({ cpf: "98000000001" });
     const doctorUserId = await doctorUserIdFor(doctor.id);
 
-    const spy = vi.spyOn(fakes.fakeWhatsAppGateway, "sendMessage").mockRejectedValueOnce(new Error("provedor indisponível"));
+    const spy = vi.spyOn(fakes.fakeWhatsAppGateway, "sendMessage").mockRejectedValueOnce(new Error("provedor indisponível 12345678900"));
 
     const { decision } = await recordDoctorDecisionCommand(asDoctor(doctorUserId), {
       treatmentId: treatment.id,
@@ -50,9 +50,10 @@ describe("Outbox — propriedade central: falha externa nunca desfaz a mutação
     const { rows: decisionAfter } = await adminPool.query(`SELECT * FROM doctor_decisions WHERE id = $1`, [decision.id]);
     expect(decisionAfter).toHaveLength(1);
 
-    const { rows: outboxAfter } = await adminPool.query(`SELECT status, attempts, next_attempt_at FROM outbox_events`);
+    const { rows: outboxAfter } = await adminPool.query(`SELECT status, attempts, next_attempt_at, last_error FROM outbox_events`);
     expect(outboxAfter[0].status).toBe("FAILED");
     expect(outboxAfter[0].attempts).toBe(1);
+    expect(outboxAfter[0].last_error).toBe("WHATSAPP_DELIVERY_FAILED");
     expect(new Date(outboxAfter[0].next_attempt_at).getTime()).toBeGreaterThan(Date.now());
 
     spy.mockRestore();

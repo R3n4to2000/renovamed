@@ -33,6 +33,10 @@
 **/test-results/
 **/graphify-out/
 **/.graphify-clean/
+**/.graphify-phase2/
+**/.graphify-auth/
+**/.graphify-final/
+**/.graphify-final2/
 **/.graphify-archive/
 **/.venv/
 **/.agents/

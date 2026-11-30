@@ -8,3 +8,9 @@ tsconfig.tsbuildinfo
 graphify-out/
 .graphify-clean/
 .graphify-archive/
+.graphify-phase2/
+.graphify-auth/
+.graphify-final/
+.graphify-final2/
+playwright-report/
+test-results/

@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
 import { engagementCoverageService } from "@/modules/camilla/application/engagement-coverage.service";
 
 export default async function AdminCamillaPage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "ADMIN") redirect("/dev-login");
+  if (!ctx || ctx.role !== "ADMIN") redirect(loginRoute());
 
   const stats = await withContext(ctx, async (client) => {
     const q = (sql: string) => client.query<{ c: string }>(sql).then((r) => Number(r.rows[0].c));

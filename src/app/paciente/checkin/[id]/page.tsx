@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
 import { openCheckInCommand } from "@/modules/continuity/application/continuity.commands";
 import { submitCheckInAnswersCommand } from "@/modules/checkin/application/checkin.commands";
@@ -14,12 +14,13 @@ interface FieldView {
 
 const DEFAULT_CHECKIN_EXPIRES_DAYS = 7; // operacional/configurável — nunca uma regra clínica
 
-export default async function CheckInPage({ params }: { params: { id: string } }) {
+export default async function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "PATIENT") redirect("/dev-login");
+  if (!ctx || ctx.role !== "PATIENT") redirect(loginRoute());
 
   const checkIn = await withContext(ctx, (client) =>
-    client.query(`SELECT id, status, questionnaire_version_id FROM check_ins WHERE id = $1`, [params.id]).then((r) => r.rows[0])
+    client.query(`SELECT id, status, questionnaire_version_id FROM check_ins WHERE id = $1`, [id]).then((r) => r.rows[0])
   );
   if (!checkIn) return <main style={{ padding: 40 }}>Check-in não encontrado (ou você não tem acesso a ele).</main>;
 
@@ -49,7 +50,7 @@ export default async function CheckInPage({ params }: { params: { id: string } }
   async function submit(formData: FormData) {
     "use server";
     const freshCtx = await getServerAppContext();
-    if (!freshCtx || freshCtx.role !== "PATIENT") redirect("/dev-login");
+    if (!freshCtx || freshCtx.role !== "PATIENT") redirect(loginRoute());
 
     const answers = fields.map((f) => ({
       fieldKey: f.field_key,
@@ -58,7 +59,7 @@ export default async function CheckInPage({ params }: { params: { id: string } }
       rawInput: String(formData.get(f.field_key) ?? ""),
     }));
 
-    await submitCheckInAnswersCommand(freshCtx, params.id, answers);
+    await submitCheckInAnswersCommand(freshCtx, id, answers);
     redirect("/paciente/dashboard");
   }
 

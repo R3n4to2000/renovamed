@@ -84,7 +84,7 @@ for (const { modelName, tableName, columns } of results) {
 // Sem isso, uma tabela nova criada só via SQL (sem @@map correspondente em
 // schema.prisma) nunca seria detectada — o loop acima só percorre modelos
 // já declarados no schema, nunca o inverso.
-const KNOWN_TABLE_NAMES = new Set(results.map((r) => r.tableName));
+const KNOWN_TABLE_NAMES = new Set([...results.map((r) => r.tableName), "renovamed_migrations"]);
 const { rows: allTables } = await pool.query(
   `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'`
 );

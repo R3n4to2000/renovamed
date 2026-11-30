@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
+import { logout } from "@/app/auth/actions";
 import { queueService, type QueuePriority } from "@/modules/continuity/application/queue.service";
 
 const PRIORITY_LABEL: Record<QueuePriority, string> = {
@@ -12,13 +13,14 @@ const PRIORITY_LABEL: Record<QueuePriority, string> = {
 
 export default async function DoctorQueuePage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "DOCTOR" || !ctx.doctorId) redirect("/dev-login");
+  if (!ctx || ctx.role !== "DOCTOR" || !ctx.doctorId) redirect(loginRoute());
 
   const queue = await withContext(ctx, (client) => queueService.getDoctorQueue(client, ctx.doctorId!));
 
   return (
     <main style={{ maxWidth: 720, margin: "40px auto", fontFamily: "sans-serif" }}>
       <h1>Minha Carteira — Fila de Hoje</h1>
+      <form action={logout}><button type="submit">Sair</button></form>
       <p style={{ color: "#666" }}>{queue.length} tratamento(s) ativo(s) na sua carteira.</p>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>

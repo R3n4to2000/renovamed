@@ -5,37 +5,44 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
+    "lint": "eslint .",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy",
+    "migrations:apply": "node scripts/apply-sql-migrations.mjs",
+    "prisma:migrate": "npm run migrations:apply",
+    "prisma:deploy": "npm run migrations:apply",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:staging-smoke": "playwright test -c playwright.staging.config.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "jose": "^6.2.10",
     "jsonwebtoken": "^9.0.3",
-    "next": "^14.2.35",
+    "next": "^16.4.6",
     "pg": "^8.23.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.7.4",
     "@types/pg": "^8.23.1",
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "dotenv": "^17.4.2",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.35",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
     "prisma": "^5.20.0",
     "tsx": "^4.19.1",
     "typescript": "^5.6.2",
-    "vitest": "^2.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "eslint": {

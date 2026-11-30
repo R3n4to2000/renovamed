@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerAppContext } from "@/lib/session-cookie";
+import { getServerAppContext, loginRoute } from "@/lib/session-cookie";
 import { withContext } from "@/lib/db";
 
 interface PlanRow {
@@ -26,7 +26,7 @@ interface RuleRow {
 
 export default async function AdminConfigPage() {
   const ctx = await getServerAppContext();
-  if (!ctx || ctx.role !== "ADMIN") redirect("/dev-login");
+  if (!ctx || ctx.role !== "ADMIN") redirect(loginRoute());
 
   const { plans, categories, rules } = await withContext(ctx, async (client) => {
     const plans = await client

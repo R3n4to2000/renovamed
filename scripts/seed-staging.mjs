@@ -5,11 +5,31 @@
 // Uso: MIGRATE_DATABASE_URL=... node scripts/seed-staging.mjs
 
 import "dotenv/config";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 
-const pool = new pg.Pool({ connectionString: process.env.MIGRATE_DATABASE_URL });
+if (process.env.APP_ENV !== "staging" || process.env.STAGING_SYNTHETIC_CONFIRMED !== "true") {
+  throw new Error("Seed exige APP_ENV=staging e confirmação explícita de dados fictícios");
+}
+const raw = process.env.MIGRATE_DATABASE_URL;
+const certPath = process.env.SUPABASE_DB_CA_CERT_PATH;
+if (!raw || !certPath || raw === process.env.DATABASE_URL) throw new Error("URL de migration separada e CA são obrigatórias");
+if (!process.env.DATABASE_URL || decodeURIComponent(new URL(process.env.DATABASE_URL).username).split(".")[0] !== "app_runtime") {
+  throw new Error("Seed exige DATABASE_URL de app_runtime separada");
+}
+const url = new URL(raw);
+if (decodeURIComponent(url.username).split(".")[0] !== "app_migrator" || ["localhost", "127.0.0.1"].includes(url.hostname)) {
+  throw new Error("Seed exige app_migrator no staging remoto classificado");
+}
+for (const key of ["sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(key);
+const pool = new pg.Pool({ connectionString: url.toString(), ssl: { ca: readFileSync(certPath, "utf8"), rejectUnauthorized: true } });
 
 async function main() {
+  const { rows: populated } = await pool.query(`SELECT
+    (SELECT count(*) FROM users)::int AS users,
+    (SELECT count(*) FROM patients)::int AS patients,
+    (SELECT count(*) FROM doctors)::int AS doctors`);
+  if (Object.values(populated[0]).some((value) => value > 0)) throw new Error("Seed recusado: contas existentes exigem revisão humana");
   console.log("Seed de staging — dados 100% fictícios");
 
   await pool.query(
@@ -58,6 +78,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Falha no seed de staging:", err.message);
+  console.error("Falha no seed de staging:", err.code || err.name);
   process.exit(1);
 });

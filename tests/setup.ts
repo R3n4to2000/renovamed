@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { Pool } from "pg";
+import { assertDisposableTestDatabase } from "./disposable-db-guard";
+
+assertDisposableTestDatabase(process.env);
 
 // Pool separado, com role de MIGRAÇÃO, usado só para seed/limpeza de dados de
 // teste (o app_runtime não tem DELETE em várias tabelas, de propósito).
@@ -9,6 +12,8 @@ export async function resetTestData(): Promise<void> {
   // Ordem respeita FKs. Usa o role de migração (bypassa RLS e restrições de DELETE),
   // exclusivamente para limpar o ambiente de teste entre execuções.
   const tables = [
+    "outbox_events",
+    "prompt_versions",
     "intent_classifications",
     "ai_executions",
     "prescriptions",
@@ -39,9 +44,9 @@ export async function resetTestData(): Promise<void> {
     "category_configs",
     "plan_configs",
   ];
-  for (const t of tables) {
-    await adminPool.query(`DELETE FROM ${t}`);
-  }
+  // Uma única operação evita dezenas de round trips e não aceita CASCADE:
+  // uma nova tabela com FK deve ser revisada explicitamente nesta lista.
+  await adminPool.query(`TRUNCATE TABLE ${tables.join(", ")}`);
 }
 
 export async function seedBaseConfig(): Promise<void> {

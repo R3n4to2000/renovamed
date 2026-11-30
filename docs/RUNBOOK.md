@@ -30,8 +30,8 @@ docker run -d --name renovamed-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 ```bash
 psql -U postgres -c "CREATE ROLE app_migrator LOGIN PASSWORD 'SUA_SENHA_DEV' SUPERUSER;"
 psql -U postgres -c "CREATE ROLE app_runtime LOGIN PASSWORD 'SUA_SENHA_DEV';"
-psql -U postgres -c "CREATE DATABASE renovamed OWNER app_migrator;"
-psql -U postgres -c "GRANT CONNECT ON DATABASE renovamed TO app_runtime;"
+psql -U postgres -c "CREATE DATABASE renovamed_test OWNER app_migrator;"
+psql -U postgres -c "GRANT CONNECT ON DATABASE renovamed_test TO app_runtime;"
 ```
 
 ## 4. Configurar variáveis de ambiente
@@ -46,20 +46,19 @@ Edite `.env` preenchendo:
 - `FIELD_ENCRYPTION_KEY` — gerar com: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
 - `FIELD_HASH_SECRET` — qualquer string longa e aleatória.
 - `SESSION_TOKEN_SECRET` — qualquer string longa e aleatória.
+- Para Auth real: `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_BASE_URL` e callbacks `/auth/confirm` permitidos no painel Supabase. Em staging/produção, configure a CA em `SUPABASE_DB_CA_CERT_BASE64` e use `DATABASE_URL` de `app_runtime`.
 
 Nunca use os mesmos valores de produção em desenvolvimento, e nunca commite `.env` (já está no `.gitignore`).
 
-## 5. Aplicar as migrations (em ordem, do zero)
+## 5. Aplicar as migrations SQL em banco descartável
 
-O histórico deste repositório é SQL puro em `prisma/migrations/*.sql`. Os scripts npm `prisma:migrate` e `prisma:deploy` usam Prisma Migrate e **não** aplicam esses arquivos. Use apenas o procedimento SQL abaixo em banco descartável/vazio e o procedimento de Gate A para staging autorizado. Nunca rode a suíte de testes (`resetTestData` apaga dados de teste) contra banco de staging/produção.
+O histórico é SQL puro em `prisma/migrations/*.sql`. `npm run migrations:apply` (e os aliases `prisma:migrate`/`prisma:deploy`) executa esse histórico com ordem, checksum, lock e transação. Para desenvolvimento, crie um banco local vazio chamado `renovamed_test` ou `renovamed_ci`, defina `APP_ENV=test`, `MIGRATION_TARGET=test`, URLs diferentes para `app_runtime` e `app_migrator`, e execute o comando abaixo. O runner recusa bancos existentes sem histórico. Nunca rode testes contra staging/produção.
 
 ```bash
-for f in prisma/migrations/*.sql; do
-  psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
-done
+npm run migrations:apply
 ```
 
-Ou, individualmente, na ordem `0001` → a última existente no diretório. **Nunca pule uma migration nem aplique fora de ordem.**
+Para um banco remoto existente, siga `GATE-A-ACTIVATION-STEPS.md`: inventário, evidências estruturais, backup e TLS verificado antes de qualquer escrita. Não marque migrations históricas como aplicadas sem provas.
 
 ## 6. Verificar consistência do schema
 
@@ -76,7 +75,12 @@ npm run typecheck   # deve terminar com exit code 0
 npm run lint        # deve terminar sem warnings/erros
 npm test            # deve terminar com todos os testes passando
 npm run build       # deve compilar sem erros
+npm run test:e2e    # 4 smoke tests de navegador; não substituem as jornadas Auth reais
 ```
+
+`STAGING_BASE_URL=https://... npm run test:staging-smoke` só deve ser usado após classificar e proteger staging. Os dois checks remotos são não destrutivos; não usam o banco descartável da suíte local.
+
+No Windows com Docker Desktop, o I/O síncrono do contêiner descartável pode causar timeout do hook de limpeza. Nesta validação local, `fsync=off` foi aplicado **somente** ao contêiner de testes; não use isso em staging ou produção. O build Next 16 usa `--webpack` porque o Turbopack exige junctions bloqueadas no sandbox Windows.
 
 ## 8. Rodar em desenvolvimento
 

@@ -125,7 +125,9 @@ export class OutboxService {
          SET attempts = $2, status = $3, last_error = $4, processing_since = NULL,
              next_attempt_at = now() + ($5 || ' minutes')::interval
          WHERE id = $1`,
-        [event.id, nextAttempts, isDead ? "DEAD_LETTER" : "FAILED", gatewayError.message, backoffMinutes]
+        // Respostas do provedor podem conter dados clínicos/contato; persista só código estável.
+        [event.id, nextAttempts, isDead ? "DEAD_LETTER" : "FAILED",
+          event.event_type === "whatsapp.send" ? "WHATSAPP_DELIVERY_FAILED" : "UNSUPPORTED_EVENT_TYPE", backoffMinutes]
       )
     );
     return isDead ? "DEAD_LETTER" : "FAILED";

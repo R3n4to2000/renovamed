@@ -6,3 +6,10 @@
 - 30/11/2026: healthcheck verifica configuração e marcador da migration 0014, mas não substitui consistência completa nem testes remotos.
 - 30/11/2026: sem deploy, merge ou migração remota até Gate A ser comprovado; parecer NO-GO PARA PRODUÇÃO.
 - 30/11/2026: aplicar `npm audit fix` compatível e override transitivo de `brace-expansion@1.1.22`; não aplicar upgrade major automático de Next/Vitest. Adicionar auditoria de runtime ao CI, que deve falhar enquanto houver advisories crítico/alto.
+- 30/11/2026 (Fase 2): migrar para Next 16.4.6/React 19.3.1/Vitest 5.1.2; build Webpack devido a restrições de junction do sandbox Windows. Auditoria completa zerou.
+- 30/11/2026 (Fase 2): testes destrutivos exigem `APP_ENV=test`, roles sintéticas e banco local `renovamed_test`/`renovamed_ci`. Limpeza única sem CASCADE; Docker descartável usa fsync desligado somente em testes locais.
+- 30/11/2026 (Fase 2): migrations SQL passam por runner com checksum, lock, transação e histórico. Banco existente sem histórico é recusado; Supabase reativado não foi migrado.
+- 30/11/2026 (Fase 2): runtime em staging/produção exige `app_runtime` e CA para TLS verificado. URL atual do Supabase autentica como `app_migrator`; classificação do ambiente e CA pendentes.
+- 30/11/2026 (Fase 2): Outbox pode ser invocada por rota interna autenticada apenas em staging com simulação explicitamente habilitada; produção não despacha até adapter real. Não agendar cron antes da decisão de infraestrutura.
+- 30/11/2026 (Fase 2): Graphify 0.9.64 com extra SQL e skill agents atualizada; extração local inclui as 14 migrations sem fontes sensíveis.
+- 30/11/2026 (Fase 2): integrar Auth com `@supabase/ssr` no servidor e Proxy do Next 16; cookies HttpOnly/SameSite, refresh pelo Proxy, identidade de aplicação resolvida no banco e JWT verificado. Cadastro público fixa PATIENT; médico/admin requerem TOTP e `aal2` de sessão. Validação real pendente por segurança do ambiente remoto.

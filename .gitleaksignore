@@ -1,0 +1,5 @@
+# Historical synthetic CI encryption key and deliberately fake JWT test fixture.
+# Exact fingerprints only; new findings remain blocking.
+d98d7e7111ce90ad8bfd7467051c26155317bb20:.github/workflows/ci.yml:generic-api-key:49
+a8470435d663061f2643b1f9922935486cd33260:.github/workflows/ci.yml:generic-api-key:49
+a8470435d663061f2643b1f9922935486cd33260:tests/integration/audit-mandatory.test.ts:jwt:90

@@ -1,5 +1,11 @@
 # Renovamed — Pendências (Fundação, estado final)
 
+## Atualização Fase 2 — 30/11/2026
+
+O histórico abaixo permanece para rastreabilidade. Foram resolvidos o upgrade de Next.js e PostCSS (`npm audit`: 0), a suíte PostgreSQL descartável (**126/126 testes**), o runner de migrations SQL e a indexação Graphify das 14 migrations. O CI foi dividido em jobs independentes e ganhou detecção de secrets. A rota autenticada da Outbox está pronta apenas para simulação explícita em staging; nenhum cron foi implantado.
+
+Continuam bloqueadores de Gate A: finalidade e dados do Supabase reativado não comprovados; `DATABASE_URL` atual usa `app_migrator`; certificado CA/TLS verificado ausente; banco remoto possui 31 tabelas sem histórico de migration; Auth SSR implementado mas ainda sem validação ponta a ponta no Supabase real; apenas 4 smoke tests Playwright locais, sem jornadas completas; staging protegido, backup/restore, KMS, rate limiting e monitoramento não validados. Não executar seed/migrations no remoto nem publicar staging antes de resolver esses pontos.
+
 > Esta é uma lista histórica da Fundação e contém itens desatualizados. O estado atual, prioridades e responsáveis para ativação estão em `PRODUCTION-READINESS.md` e `brain/pendencias.md` (30/11/2026). Em particular, há suporte a chaves de campo versionadas, mas KMS e rotação operacional real seguem pendentes; Supabase JWT tem verificação implementada, mas o fluxo de login e staging real não estão validados.
 
 Classificação: **BLOCKER** (impede produção), **ANTES DO PILOTO** (necessário antes de pacientes reais), **ANTES DA ESCALA** (necessário antes de volume relevante), **MELHORIA FUTURA** (não bloqueia nada, é ganho incremental).

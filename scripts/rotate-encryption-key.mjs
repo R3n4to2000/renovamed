@@ -10,10 +10,24 @@
 // Node puro sem loader de TS. Ver README de operação para o comando exato.
 
 import "dotenv/config";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 import { decryptField, encryptField, getCiphertextKeyVersion } from "../src/lib/encryption.ts";
 
-const pool = new pg.Pool({ connectionString: process.env.MIGRATE_DATABASE_URL });
+if (!["staging", "production"].includes(process.env.APP_ENV) ||
+    process.env.KEY_ROTATION_APPROVED !== "true" || process.env.BACKUP_VERIFIED !== "true") {
+  throw new Error("Rotação exige ambiente classificado, aprovação e backup verificado");
+}
+const raw = process.env.MIGRATE_DATABASE_URL;
+const certPath = process.env.SUPABASE_DB_CA_CERT_PATH;
+if (!raw || !certPath || raw === process.env.DATABASE_URL) throw new Error("URL de migration separada e CA são obrigatórias");
+if (!process.env.DATABASE_URL || decodeURIComponent(new URL(process.env.DATABASE_URL).username).split(".")[0] !== "app_runtime") {
+  throw new Error("Rotação exige DATABASE_URL de app_runtime separada");
+}
+const url = new URL(raw);
+if (decodeURIComponent(url.username).split(".")[0] !== "app_migrator") throw new Error("Rotação exige app_migrator");
+for (const key of ["sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(key);
+const pool = new pg.Pool({ connectionString: url.toString(), ssl: { ca: readFileSync(certPath, "utf8"), rejectUnauthorized: true } });
 const targetVersion = Number(process.env.FIELD_ENCRYPTION_KEY_CURRENT_VERSION ?? 1);
 
 async function rotateColumn(table, idColumn, encryptedColumn) {
@@ -38,6 +52,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Falha na rotação:", err.message);
+  console.error("Falha na rotação:", err.code || err.name);
   process.exit(1);
 });
