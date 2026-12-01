@@ -1,5 +1,13 @@
 # Pendências atuais
 
+## Fase 6 — 01/12/2026
+
+- Backup de banco/roles criptografado, manifesto e checksums verificados; cópia OneDrive sincronizada e chave guardada separadamente, conforme confirmação do responsável. Restore de banco em Supabase PostgreSQL isolado reproduziu tabelas/RLS/policies e contagens Auth/Storage vazias. P0 restante: ensaiar os serviços Auth/Storage com fixtures fictícias e comparar roles/grants efetivos; o dump de roles não foi aplicado.
+- P0 baseline: somente após recuperação completa, executar `recognize-remote-baseline.mjs --check`, conferir equivalência e checksums e solicitar autorização específica antes de `--apply`. Zero histórico remoto permanece.
+- P0 Auth/MFA, RLS e Playwright publicado: sem contas fictícias e sem escrita no staging até recuperação completa. Smoke existente contém apenas login/dev-login; jornadas das cinco personas não foram executadas.
+- P1 Outbox/operação: POST sem credencial recebeu 302 na proteção Vercel, sem atingir a rota; autenticação interna e dispatcher simulado continuam sem validação remota. Agendamento externo autenticado, retry/dead-letter/backlog/alertas e monitoramento seguem pendentes; Cron nativo não roda em Preview.
+- Corrigido em código local: diagnóstico de URL inválida sem imprimir segredo, senha explícita na contagem de origem, URL local de restore via variável de processo e falha propagada do `pg_restore`. Revalidar CI ao publicar estas alterações; nenhum push/deploy feito nesta fase.
+
 ## Fase 5 — 01/12/2026
 
 - P0 Infraestrutura: corrigir somente `BACKUP_DATABASE_URL` administrativa no `.env.local`; teste atual retorna `28P01`. DNS/TCP/TLS do Session Pooler, `app_runtime` e `app_migrator` foram comprovados. Então repetir inventário Auth/Storage, criar backup criptografado, verificar manifesto, copiar externamente, garantir custódia independente da chave e restaurar em ambiente Supabase isolado com fixtures fictícias.

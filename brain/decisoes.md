@@ -1,5 +1,8 @@
 # Decisões
 
+- 01/12/2026 (Fase 6): considerar o backup lógico criptografado aprovado quanto a integridade e restore de banco em imagem Supabase isolada, com cópia OneDrive e chave sob custódia separada confirmadas pelo responsável. Não declarar recuperação completa de serviços Auth/Storage ou equivalência de roles/grants sem ensaio específico; não registrar baseline antes disso.
+- 01/12/2026 (Fase 6): sanar exposição acidental da URL administrativa por rotação da senha pelo responsável; rejeitar URL inválida com erro sem conteúdo sensível. Manter senhas de restore local fora de argumentos de processo e nunca usar o banco staging como destino.
+
 - 01/12/2026 (Fase 5): tratar `28P01` da conexão administrativa como bloqueio de credencial, depois de comprovar DNS, TCP, TLS e runtime pelo Session Pooler. Não executar backup incompleto, baseline ou testes remotos com escrita até backup/restore e configuração segura.
 - 01/12/2026 (Fase 5): não baixar em massa secrets Preview após rejeição da revisão automática. Preservar Standard Protection e revogar qualquer bypass temporário criado por teste. Nenhum novo push/deploy Preview sem confirmação específica, pois Git gera deployment automático.
 - 01/12/2026 (Fase 5): não configurar Cron Jobs para o Preview: Vercel os invoca apenas em Production. Manter Outbox em simulação e rota autenticada até haver ambiente protegido apto e estratégia de agendamento autorizada.

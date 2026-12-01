@@ -8,7 +8,12 @@ if (env.APP_ENV !== "staging") throw new Error("Backup source must be explicit s
 for (const key of ["BACKUP_DATABASE_URL", "DATABASE_URL", "SUPABASE_URL", "SUPABASE_DB_CA_CERT_PATH"]) {
   if (!env[key]) throw new Error(`${key} is required`);
 }
-const backupUrl = new URL(env.BACKUP_DATABASE_URL);
+let backupUrl;
+try {
+  backupUrl = new URL(env.BACKUP_DATABASE_URL);
+} catch {
+  throw new Error("BACKUP_DATABASE_URL inválida; codifique caracteres especiais da senha para URL");
+}
 const runtimeUrl = new URL(env.DATABASE_URL);
 const projectRef = new URL(env.SUPABASE_URL).hostname.split(".")[0];
 const backupUser = decodeURIComponent(backupUrl.username);

@@ -98,9 +98,11 @@ async function decryptToStream(file, writable) {
 }
 
 async function sourceCounts(url, childEnv) {
-  const client = new pg.Client({ connectionString: url.toString(),
+  const client = new pg.Client({ host: url.hostname, port: Number(url.port || 5432),
+    database: decodeURIComponent(url.pathname.slice(1)), user: decodeURIComponent(url.username),
     password: childEnv.PGPASSWORD,
-    ssl: { ca: readFileSync(env.SUPABASE_DB_CA_CERT_PATH, "utf8"), rejectUnauthorized: true },
+    ssl: { ca: readFileSync(env.SUPABASE_DB_CA_CERT_PATH, "utf8"), rejectUnauthorized: true,
+      servername: url.hostname },
     connectionTimeoutMillis: 10000 });
   try {
     await client.connect();
@@ -156,7 +158,8 @@ async function main() {
     return;
   }
   if (command === "verify") { console.log(JSON.stringify({ integrity: "verified", service_restore: "not verified", files: manifest.files.length })); return; }
-  const target = process.argv[4] && new URL(process.argv[4]);
+  const restoreUrl = process.env.RESTORE_DATABASE_URL || process.argv[4];
+  const target = restoreUrl && new URL(restoreUrl);
   if (!target || !["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) ||
       !/^\/renovamed_restore_[a-z0-9_]+$/.test(target.pathname)) {
     throw new Error("Restore requires an existing empty local database named renovamed_restore_*");
@@ -164,7 +167,9 @@ async function main() {
   const localPassword = decodeURIComponent(target.password);
   target.password = "";
   const localEnv = { ...process.env, PGPASSWORD: localPassword };
-  const client = new pg.Client({ connectionString: target.toString(), password: localPassword, connectionTimeoutMillis: 5000 });
+  const client = new pg.Client({ host: target.hostname, port: Number(target.port || 5432),
+    database: decodeURIComponent(target.pathname.slice(1)), user: decodeURIComponent(target.username),
+    password: localPassword, connectionTimeoutMillis: 5000 });
   try {
     await client.connect();
     const state = (await client.query(`SELECT count(*)::int AS objects FROM pg_class c
@@ -176,8 +181,12 @@ async function main() {
   } finally { await client.end().catch(() => {}); }
   const child = spawn(program("pg_restore"), ["--no-owner", "--no-privileges", "--exit-on-error", "--dbname", target.toString()],
     { env: localEnv, stdio: ["pipe", "inherit", "inherit"] });
+  const exit = new Promise((accept, reject) => {
+    child.once("error", reject);
+    child.once("close", accept);
+  });
   await decryptToStream(resolve(output, "database.dump.enc"), child.stdin);
-  const code = await new Promise((accept) => child.once("exit", accept));
+  const code = await exit;
   if (code !== 0) throw new Error(`pg_restore exited ${code}`);
   console.log(JSON.stringify({ database_restore: "completed", auth_storage_services: "not verified", destination: target.pathname }));
 }

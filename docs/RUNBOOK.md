@@ -8,6 +8,8 @@ Use `node scripts/inspect-backup-source.mjs` antes do backup. Depois execute `no
 
 Para ensaio de **banco**, crie antes um banco local vazio cujo nome comece com `renovamed_restore_` e execute `node scripts/staging-backup.mjs restore <diretório> <URL-local>`. Esse restore não instala nem prova Auth e Storage; o Gate A exige ensaio adicional com instância Supabase isolada compatível e fixtures fictícias, além de exportar configurações Auth/SMTP/JWT, referências às chaves de campo e dependências operacionais. Não use o staging existente como destino. O dump de roles é criptografado para inventário, mas não é aplicado automaticamente ao banco local; revise grants e roles em ambiente isolado.
 
+Para não colocar a senha local nos argumentos do processo, configure `RESTORE_DATABASE_URL` apenas no ambiente do comando e omita `<URL-local>`. O destino continua limitado a `localhost`/`127.0.0.1` e banco vazio `renovamed_restore_*`. O ensaio da Fase 6 exigiu imagem Supabase PostgreSQL 17.12 por causa da extensão `supabase_vault`; PostgreSQL puro falhou. O script agora retorna status não zero quando `pg_restore` falha.
+
 Este documento permite que outro desenvolvedor rode o projeto do zero sem depender de conhecimento oral da implementação.
 
 ## Pré-requisitos

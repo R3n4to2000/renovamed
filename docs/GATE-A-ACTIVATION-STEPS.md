@@ -1,5 +1,9 @@
 # Renovamed — Production Activation, Gate A: Passo a Passo para o André
 
+## Estado da Fase 6 (01/12/2026)
+
+Backup PostgreSQL/roles cifrado no OneDrive foi criado, verificado e sincronizado; chave sob custódia separada, segundo o responsável. Restore de banco em contêiner Supabase PostgreSQL isolado reproduziu tabelas, RLS, policies e contagens vazias de Auth/Storage. **Ainda faltam ensaio dos serviços Auth/Storage com fixtures fictícias e validação de roles/grants**, portanto não execute `recognize-remote-baseline.mjs --apply` nem testes com escrita no staging. A conexão administrativa `BACKUP_DATABASE_URL` e a URL `app_migrator` agora autenticam com TLS. Preview da Fase 5 permanece aprovado. A seção da Fase 4 abaixo é histórica quando conflitar com este estado.
+
 ## Estado da Fase 4 (01/12/2026)
 
 O projeto Vercel existente se chama `renovamed` e o CI de `0fbc8e5` passou nos seis jobs. Supabase staging está vazio em `auth.users`, `storage.buckets` e `storage.objects`; não há histórico `renovamed_migrations`. A URL estável de Preview e os redirects Supabase foram configurados, mas **não houve redeploy** e faltam a URL de `app_runtime` e a CA Base64 no Preview. O terminal não conseguiu conectar ao Session Pooler para novo dump. A estratégia de backup está em `scripts/staging-backup.mjs`, ainda sem execução e sem restore de serviço. Nenhuma flag de baseline deve ser definida como verdadeira. A seção Fase 3 abaixo é histórica e não deve ser usada para inferir que `dr-renova` ainda é o nome do projeto.

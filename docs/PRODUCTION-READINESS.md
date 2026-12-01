@@ -1,5 +1,15 @@
 # Renovamed — prontidão de produção (01/12/2026)
 
+## Fase 6 — execução em 01/12/2026
+
+Conexão `BACKUP_DATABASE_URL` corrigida e validada: role `postgres`, TLS verificado, 23 tabelas Auth, 31 públicas e 10 Storage legíveis; zero usuários Auth, buckets e objetos. A credencial foi redefinida pelo responsável após uma URL não codificada ter aparecido no erro do Node; o script agora omite a URL em erro de parsing. `MIGRATE_DATABASE_URL` autentica como `app_migrator` com TLS; nenhuma migration remota foi aplicada.
+
+Backup lógico completo do PostgreSQL e roles criado diretamente cifrado fora do repositório em `C:\Users\Renato\OneDrive\Renovamed\backups\renovamed-staging-2026-12-01-gate-a-01`. HMAC do manifesto, autenticação dos arquivos cifrados e SHA-256 passaram. O responsável confirmou sincronização externa e chave sob custódia separada. Restore em um contêiner novo Supabase PostgreSQL 17.12 recuperou 31 tabelas `public`, 23 `auth`, 10 `storage`, 18 tabelas públicas com RLS e 67 policies públicas, iguais ao inventário de origem; contagens Auth/Storage continuam zero. PostgreSQL puro falhou por falta de `supabase_vault`, demonstrando a necessidade da imagem compatível.
+
+**Recuperação completa ainda não comprovada:** o script restaura o banco com `--no-privileges`, sem reaplicar o arquivo de roles; faltam comparar grants/roles e testar Auth/Storage como serviços com fixtures fictícias. O baseline `--check`/`--apply`, contas fictícias, RLS remoto, Playwright autenticado e Outbox aguardam essas evidências. **Gate A continua bloqueado em seis itens.** CI da Fase 5 permanece verde; alterações locais desta fase ainda não foram publicadas.
+
+Um POST sem credencial à Outbox no Preview recebeu 302 da Vercel Authentication, sem chegar ao handler; o 401 interno não foi comprovado. Standard Protection permaneceu ativo e nenhum bypass preexistente foi revogado.
+
 ## Fase 5 — estado operacional em 01/12/2026
 
 CI da branch `codex/production-readiness` aprovado no commit `148d025`: [seis jobs verdes](https://github.com/R3n4to2000/renovamed/actions/runs/46721503764), incluindo auditoria de dependências. O push acionou automaticamente um Preview Vercel protegido, sem deploy de produção. Esse primeiro Preview estava Ready, mas `/api/health` retornou HTTP 503 com `database:true`, `configSafe:false` e marcador estrutural `migrationsApplied:true`. Variáveis administrativas continuam restritas a Production; a revisão automática impediu a cópia em massa de secrets Preview.
