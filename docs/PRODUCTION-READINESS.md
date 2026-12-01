@@ -1,5 +1,15 @@
 # Renovamed — prontidão de produção (01/12/2026)
 
+## Fase 5 — estado operacional em 01/12/2026
+
+CI da branch `codex/production-readiness` aprovado no commit `148d025`: [seis jobs verdes](https://github.com/R3n4to2000/renovamed/actions/runs/46721503764), incluindo auditoria de dependências. O push acionou automaticamente um Preview Vercel protegido, sem deploy de produção. Esse primeiro Preview estava Ready, mas `/api/health` retornou HTTP 503 com `database:true`, `configSafe:false` e marcador estrutural `migrationsApplied:true`. Variáveis administrativas continuam restritas a Production; a revisão automática impediu a cópia em massa de secrets Preview.
+
+Conectividade DNS/TCP/TLS do Session Pooler e papéis `app_runtime`/`app_migrator` foram comprovados fora do sandbox. A credencial `BACKUP_DATABASE_URL` ainda retorna `28P01`; não houve dump completo, cópia externa, restore de serviços nem baseline remoto. Nenhum usuário fictício foi criado e não houve escrita remota no staging.
+
+O responsável confirmou que as duas chaves de campo eram placeholders. Consulta agregada somente leitura confirmou zero pacientes e campos cifrados; chaves aleatórias foram gravadas em `.env.local` ignorado e como Secret no escopo Preview. Após autorização específica, o [novo Preview protegido](https://renovamed-q9pvxl0we-r3n4to2000s-projects.vercel.app) (`dpl_6peyutMq7sgaqdRLvSDvJR1LShJB`) ficou Ready, com alias da branch. `/api/health` respondeu HTTP 200: `database:true`, `authModeSafe:true`, `configSafe:true`, `providersReady:true` e marcador estrutural `migrationsApplied:true`; POST `/api/dev-login` respondeu 403. HTTPS, headers de proteção e Standard Protection foram observados. Bypasses criados pelos testes foram revogados, preservando um bypass preexistente.
+
+Outbox não foi invocada remotamente. [Vercel Cron Jobs executam apenas em Production](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs); para o Preview será necessário acionamento autenticado separado após resolver os bloqueios de recuperação. **Gate A permanece bloqueado.** Novo push/deployment Preview requer confirmação específica, pois Git aciona deploy automático.
+
 ## Fase 4 — estado observado em 01/12/2026
 
 - **Git/CI:** branch `codex/production-readiness` em `0fbc8e5`, sincronizada com `origin` no início da fase. [GitHub Actions 46534547445](https://github.com/R3n4to2000/renovamed/actions/runs/46534547445) aprovou os seis jobs desse commit. Os scripts e documentos desta fase ainda não constam nele.

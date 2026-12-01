@@ -19,3 +19,5 @@ supabase/.temp/
 .local-backups/
 .graphify-phase3/
 .graphify-phase3b/
+
+.vercel/

@@ -1,5 +1,10 @@
 # Decisões
 
+- 01/12/2026 (Fase 5): tratar `28P01` da conexão administrativa como bloqueio de credencial, depois de comprovar DNS, TCP, TLS e runtime pelo Session Pooler. Não executar backup incompleto, baseline ou testes remotos com escrita até backup/restore e configuração segura.
+- 01/12/2026 (Fase 5): não baixar em massa secrets Preview após rejeição da revisão automática. Preservar Standard Protection e revogar qualquer bypass temporário criado por teste. Nenhum novo push/deploy Preview sem confirmação específica, pois Git gera deployment automático.
+- 01/12/2026 (Fase 5): não configurar Cron Jobs para o Preview: Vercel os invoca apenas em Production. Manter Outbox em simulação e rota autenticada até haver ambiente protegido apto e estratégia de agendamento autorizada.
+- 01/12/2026 (Fase 5): após confirmar zero pacientes cifrados, substituir as duas chaves placeholder locais e Preview por segredos aleatórios. Redeploy autorizado apenas para Preview; healthcheck aprovado não libera baseline, Auth/RLS remoto ou produção. Preservar bypasses preexistentes e revogar apenas os criados pelos próprios testes.
+
 - 01/12/2026 (Fase 4): manter Supabase Free no staging e preparar backup lógico próprio, com credencial `BACKUP_DATABASE_URL` exclusiva do processo administrativo, criptografia AES-256-GCM e manifesto. Não declarar recuperação completa sem dump efetivo, cópia externa, restore isolado dos serviços Auth/Storage e custódia independente da chave.
 - 01/12/2026 (Fase 4): usar a URL estável da branch `codex/production-readiness` como Site URL Supabase e permitir redirects somente nessa URL e em localhost para desenvolvimento. Manter Standard Protection da Vercel; configurar variáveis Preview separadas das entradas Production antigas. Não redeploy até completar configuração de runtime.
 

@@ -1,5 +1,15 @@
 # Pendências atuais
 
+## Fase 5 — 01/12/2026
+
+- P0 Infraestrutura: corrigir somente `BACKUP_DATABASE_URL` administrativa no `.env.local`; teste atual retorna `28P01`. DNS/TCP/TLS do Session Pooler, `app_runtime` e `app_migrator` foram comprovados. Então repetir inventário Auth/Storage, criar backup criptografado, verificar manifesto, copiar externamente, garantir custódia independente da chave e restaurar em ambiente Supabase isolado com fixtures fictícias.
+- P0 Banco/permissão: somente após a recuperação completa, repetir `recognize-remote-baseline.mjs --check` e solicitar autorização explícita para `--apply`. O Preview indicar `migrationsApplied:true` não comprova 14 registros históricos.
+- Resolvido nesta fase: chaves de campo placeholder substituídas localmente e no Preview após confirmar zero pacientes cifrados; redeploy Preview autorizado `dpl_6peyutMq7sgaqdRLvSDvJR1LShJB` Ready, alias estável da branch, `/api/health` HTTP 200 e POST `/api/dev-login` HTTP 403. Segredos continuam exigindo custódia/KMS antes de dados reais; escopo e identidade efetiva de cada variável crítica ainda devem ser auditados sem extrair secrets em massa.
+- P0 Validação: após backup/restore e Preview saudável, criar apenas contas fictícias e comprovar Auth, confirmação/recuperação de e-mail, TOTP `aal1`/`aal2`, RLS adversarial e jornadas Playwright publicadas; não usar suíte destrutiva no staging.
+- P1 Outbox/operação: `CRON_SECRET` e `OUTBOX_SIMULATION_ENABLED` ausentes do Preview; rota ainda não invocada remotamente. Cron Jobs da Vercel só disparam em Production, portanto definir acionador externo autenticado para staging se necessário, além de monitoramento, alerta de backlog e logs sanitizados.
+- P1 Segredos privilegiados: `MIGRATE_DATABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` permanecem Production sem uso pelo Preview; planejar custódia administrativa fora do runtime sem apagar valores antes da recuperação.
+- Resolvido nesta fase: GitHub Actions do commit `148d025` aprovou os seis jobs, inclusive auditoria de dependências; `npm audit` local reportou zero vulnerabilidades.
+
 ## Fase 4 — 01/12/2026
 
 - P0: recuperar conectividade do terminal ao Session Pooler; executar `staging-backup.mjs` com chave sob custódia separada e destino externo, verificar integridade e ensaiar restore de banco mais Auth/Storage em instância Supabase isolada. Inventário remoto atual: 0 usuários Auth, 0 buckets, 0 objetos; testar fixtures fictícias.
