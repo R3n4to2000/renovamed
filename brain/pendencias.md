@@ -1,5 +1,12 @@
 # Pendências atuais
 
+## Fase 4 — 01/12/2026
+
+- P0: recuperar conectividade do terminal ao Session Pooler; executar `staging-backup.mjs` com chave sob custódia separada e destino externo, verificar integridade e ensaiar restore de banco mais Auth/Storage em instância Supabase isolada. Inventário remoto atual: 0 usuários Auth, 0 buckets, 0 objetos; testar fixtures fictícias.
+- P0: baseline das 14 migrations permanece zero; reexecutar `--check` e obter autorização específica para `--apply` somente após backup/restore completos. Corrigir `MIGRATE_DATABASE_URL` para Session Pooler de `app_migrator` se a URL direta continuar sem DNS.
+- P0: completar variáveis Preview (`DATABASE_URL` de `app_runtime`, CA Base64, confirmar URL/chave pública e segredos de campo), redeploy protegido e validar healthcheck, callbacks e ausência de segredos administrativos no novo deployment.
+- P0: validar Auth, e-mail, recuperação, TOTP `aal2`, RLS comportamental e Playwright com contas fictícias; Outbox simulada, monitoramento, alertas e recuperação operacional ainda não comprovados.
+
 Consulte prioridades, responsáveis e passos em `docs/PRODUCTION-READINESS.md`.
 
 - P0: classificar Supabase existente, corrigir `DATABASE_URL` para `app_runtime`, configurar CA/TLS, inventariar evidências das 14 migrations e RLS/grants; não migrar banco existente sem histórico auditado.

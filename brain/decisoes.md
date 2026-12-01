@@ -1,5 +1,8 @@
 # Decisões
 
+- 01/12/2026 (Fase 4): manter Supabase Free no staging e preparar backup lógico próprio, com credencial `BACKUP_DATABASE_URL` exclusiva do processo administrativo, criptografia AES-256-GCM e manifesto. Não declarar recuperação completa sem dump efetivo, cópia externa, restore isolado dos serviços Auth/Storage e custódia independente da chave.
+- 01/12/2026 (Fase 4): usar a URL estável da branch `codex/production-readiness` como Site URL Supabase e permitir redirects somente nessa URL e em localhost para desenvolvimento. Manter Standard Protection da Vercel; configurar variáveis Preview separadas das entradas Production antigas. Não redeploy até completar configuração de runtime.
+
 - 30/11/2026: aproveitar localmente a preparação do PR Graphify #1 sem merge; instalar skill de projeto e extrair somente código offline. SQL fica fora do grafo até instalar o extra opcional, então migrations são lidas diretamente.
 - 30/11/2026: Supabase JWT usa JWKS por padrão; HS256 legado exige modo explícito. Médico/admin requerem `aal2` da sessão, além do cadastro de MFA.
 - 30/11/2026: webhook WhatsApp sem assinatura fica indisponível em staging/produção. Adapters simulados são bloqueados em `APP_ENV=production`.

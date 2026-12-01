@@ -1,5 +1,13 @@
 # Renovamed — Runbook de Desenvolvimento Local
 
+## Backup lógico de staging (preparado, ainda sem ensaio completo)
+
+O procedimento de staging está em `scripts/staging-backup.mjs`. Exige `.env.local` ignorado pelo Git com `APP_ENV=staging`, `BACKUP_DATABASE_URL` administrativa do **mesmo projeto** (somente processo de backup), `DATABASE_URL` de `app_runtime`, `SUPABASE_URL`, `SUPABASE_DB_CA_CERT_PATH`, `BACKUP_ENCRYPTION_KEY` de 32 bytes em hex e `BACKUP_KEY_ID` que identifica a cópia da chave sob custódia separada. Nunca coloque as duas últimas variáveis ou `BACKUP_DATABASE_URL` no runtime Vercel. `PG_BIN_DIR` pode apontar às ferramentas PostgreSQL 17.
+
+Use `node scripts/inspect-backup-source.mjs` antes do backup. Depois execute `node scripts/staging-backup.mjs create <diretório-novo-fora-do-repositório>` e `node scripts/staging-backup.mjs verify <diretório>`. A criação falha se houver objetos Storage, pois o dump não inclui os bytes dos blobs. O manifesto autenticado registra as contagens, arquivos criptografados, checksums e lacunas operacionais; proteja também o manifesto e guarde uma cópia externa criptografada com acesso restrito. `retention-plan <diretório>` mostra candidatos e política (7 diárias, 4 semanais), sem apagar nada. A retenção deve ser implantada por rotina externa após confirmar cópia externa e restore.
+
+Para ensaio de **banco**, crie antes um banco local vazio cujo nome comece com `renovamed_restore_` e execute `node scripts/staging-backup.mjs restore <diretório> <URL-local>`. Esse restore não instala nem prova Auth e Storage; o Gate A exige ensaio adicional com instância Supabase isolada compatível e fixtures fictícias, além de exportar configurações Auth/SMTP/JWT, referências às chaves de campo e dependências operacionais. Não use o staging existente como destino. O dump de roles é criptografado para inventário, mas não é aplicado automaticamente ao banco local; revise grants e roles em ambiente isolado.
+
 Este documento permite que outro desenvolvedor rode o projeto do zero sem depender de conhecimento oral da implementação.
 
 ## Pré-requisitos

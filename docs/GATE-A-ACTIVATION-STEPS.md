@@ -1,5 +1,9 @@
 # Renovamed — Production Activation, Gate A: Passo a Passo para o André
 
+## Estado da Fase 4 (01/12/2026)
+
+O projeto Vercel existente se chama `renovamed` e o CI de `0fbc8e5` passou nos seis jobs. Supabase staging está vazio em `auth.users`, `storage.buckets` e `storage.objects`; não há histórico `renovamed_migrations`. A URL estável de Preview e os redirects Supabase foram configurados, mas **não houve redeploy** e faltam a URL de `app_runtime` e a CA Base64 no Preview. O terminal não conseguiu conectar ao Session Pooler para novo dump. A estratégia de backup está em `scripts/staging-backup.mjs`, ainda sem execução e sem restore de serviço. Nenhuma flag de baseline deve ser definida como verdadeira. A seção Fase 3 abaixo é histórica e não deve ser usada para inferir que `dr-renova` ainda é o nome do projeto.
+
 ## Fase 3 — sequência atualizada (30/11/2026)
 
 O responsável classificou o projeto existente como **staging autorizado, somente dados fictícios**. CA, TLS `verify-full`, SSL enforcement, URL de `app_runtime` pelo Session Pooler, grants e equivalência estrutural foram comprovados. O CI remoto do commit `3526591` [passou](https://github.com/R3n4to2000/renovamed/actions/runs/46520309802). Existe [Preview protegido pela autenticação Vercel](https://dr-renova-y2z18pijb-r3n4to2000s-projects.vercel.app); as duas variáveis privilegiadas foram limitadas a Production no painel, mas a aplicação e a configuração restante do Preview ainda não foram validadas. As instruções históricas abaixo refletem o estado anterior da Fase 2 quando contradizem esta seção.

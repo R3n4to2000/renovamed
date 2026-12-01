@@ -1,5 +1,7 @@
 # Renovamed — Pendências (Fundação, estado final)
 
+> Estado atual da Fase 4 (01/12/2026): Supabase foi classificado como staging fictício; `app_runtime`, CA/TLS e equivalência estrutural foram comprovados. O projeto Vercel existente agora se chama `renovamed`, mas o deployment atual retorna `healthy:false`. Os sete itens de Gate A continuam bloqueados; ver `PRODUCTION-READINESS.md`. As listas abaixo registram o histórico das Fases 1 e 2 e não devem ser usadas como checklist vigente.
+
 ## Atualização Fase 2 — 30/11/2026
 
 O histórico abaixo permanece para rastreabilidade. Foram resolvidos o upgrade de Next.js e PostCSS (`npm audit`: 0), a suíte PostgreSQL descartável (**126/126 testes**), o runner de migrations SQL e a indexação Graphify das 14 migrations. O CI foi dividido em jobs independentes e ganhou detecção de secrets. A rota autenticada da Outbox está pronta apenas para simulação explícita em staging; nenhum cron foi implantado.
