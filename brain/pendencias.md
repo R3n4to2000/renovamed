@@ -1,5 +1,15 @@
 # Pendências atuais
 
+## Diretriz de continuidade — 02/12/2026
+
+- P0 Gate A: completar recuperação de senha e jornadas completas de paciente/médico/admin no Preview protegido; confirmar entrega real de e-mail ou registrar limitação concreta do plano.
+- P0 Gate A: executar teste controlado já preparado da Outbox no staging, incluindo handler autenticado, concorrência, retry, dead-letter, backlog e alerta mínimo. Revisão automática recusou a execução nesta sessão por limite de uso, sem avaliar segurança da ação.
+- P0 qualidade: revalidar build e CI das alterações atuais quando a revisão de execução permitir; build local encontrou `EPERM` em `.next`, conhecido neste Windows. Typecheck, lint e teste unitário dirigido passaram.
+- P1 staging: ensaiar processos Auth/Storage isolados com fixtures; o restore do banco comprovou cinco usuários Auth, três fatores MFA e Storage vazio, mas não a recuperação integral dos serviços. Exigir este ensaio antes de blobs/dados reais e produção.
+- P1 Gate B: escolher fornecedor WhatsApp e prescrição, obter sandbox/contratos/credenciais e aprovações da Direção Médica/Jurídico; só então implementar adapters reais. Telemedicina externa depende da decisão sobre médico próprio.
+- P1 Gate C: decisão comercial de gateway, meios de pagamento, recorrência/cancelamento/estorno e credenciais sandbox; depois implementar webhook assinado, reconciliação e contrato. Piloto gratuito não exige cobrança real.
+- P2 produção: KMS gerenciado, políticas de CSP/rate limiting distribuído e observabilidade ampliada; não transferir exceções de staging para dados reais.
+
 ## Fase 6 — 01/12/2026
 
 - Backup de banco/roles criptografado, manifesto e checksums verificados; cópia OneDrive sincronizada e chave guardada separadamente, conforme confirmação do responsável. Restore de banco em Supabase PostgreSQL isolado reproduziu tabelas/RLS/policies e contagens Auth/Storage vazias. P0 restante: ensaiar os serviços Auth/Storage com fixtures fictícias e comparar roles/grants efetivos; o dump de roles não foi aplicado.

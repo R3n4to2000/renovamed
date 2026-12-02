@@ -1,5 +1,8 @@
 # Decisões
 
+- 02/12/2026: fixar os critérios do Gate A conforme o handoff original. Para staging exclusivamente fictício e Storage vazio, o dump cifrado restaurado com usuários Auth e MFA, custódia separada e controles de acesso comprovados satisfaz a recuperação de dados atuais; o ensaio de serviços Auth/Storage permanece limitação temporária explícita, obrigatória antes de arquivos reais/produção. Não confundir essa aceitação com recuperação integral de serviço.
+- 02/12/2026: registrar as 14 migrations já presentes após `--check` estrutural e de grants, snapshot íntegro e restore isolado; nenhum SQL histórico foi reaplicado. Criar somente personas fictícias auditadas; manter Gates B/C em preparação sem fornecedor selecionado.
+
 - 01/12/2026 (Fase 6): considerar o backup lógico criptografado aprovado quanto a integridade e restore de banco em imagem Supabase isolada, com cópia OneDrive e chave sob custódia separada confirmadas pelo responsável. Não declarar recuperação completa de serviços Auth/Storage ou equivalência de roles/grants sem ensaio específico; não registrar baseline antes disso.
 - 01/12/2026 (Fase 6): sanar exposição acidental da URL administrativa por rotação da senha pelo responsável; rejeitar URL inválida com erro sem conteúdo sensível. Manter senhas de restore local fora de argumentos de processo e nunca usar o banco staging como destino.
 

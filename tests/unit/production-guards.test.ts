@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
 import { verifySupabaseAccessToken, InvalidSupabaseTokenError } from "@/lib/supabase-auth";
-import { fakePaymentGateway, fakeWhatsAppGateway } from "@/ports/fakes";
+import { fakePaymentGateway, fakeWhatsAppGateway, stagingIntentClassifier, stagingAnswerStructurer } from "@/ports/fakes";
 import { POST as whatsappWebhook } from "@/app/api/webhooks/whatsapp/route";
 import { resolveAppContext, UnauthorizedError } from "@/lib/http-context";
 import { signSessionToken } from "@/lib/session-token";
@@ -35,6 +35,15 @@ describe("proteções antes da ativação", () => {
       method: "POST", body: JSON.stringify({ from: "spoofed", text: "test", externalMessageId: "unit" }),
     }));
     expect(response.status).toBe(503);
+  });
+
+  it("impede heurísticas de Camilla em produção e mantém simulação explícita no staging", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    await expect(stagingIntentClassifier.classify({ text: "cadastro" })).rejects.toThrow("provedor simulado");
+    await expect(stagingAnswerStructurer.structure({ text: "120" })).rejects.toThrow("provedor simulado");
+    vi.stubEnv("APP_ENV", "staging");
+    await expect(stagingIntentClassifier.classify({ text: "cadastro" })).resolves.toMatchObject({ intent: "ADMINISTRATIVE" });
+    await expect(stagingAnswerStructurer.structure({ text: "120" })).resolves.toEqual({ structured: { value: 120 } });
   });
 
   it("não aceita token de desenvolvimento com APP_ENV=staging", async () => {

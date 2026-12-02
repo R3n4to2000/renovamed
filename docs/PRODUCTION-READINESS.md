@@ -1,5 +1,20 @@
 # Renovamed — prontidão de produção (01/12/2026)
 
+## Diretriz de continuidade — 02/12/2026
+
+O Gate A usa a Definition of Done original do handoff de Production Activation. Critérios finitos para staging fictício:
+
+| Prioridade | Critério original | Estado e evidência |
+|---|---|---|
+| P0 | Staging protegido, HTTPS, configuração, healthcheck e dev-login bloqueado | CONCLUÍDO no Preview protegido; health 200 e dev-login 403 na Fase 5. |
+| P0 | Banco remoto, papéis separados, schema, 14 migrations e RLS | CONCLUÍDO: `--check` estrutural/grants aprovou; `--apply` registrou 14 sem repetir SQL; `app_runtime` sem SUPERUSER/BYPASSRLS. |
+| P0 | Backup e restore documentados | CONCLUÍDO COM LIMITAÇÃO DE STAGING: cópia cifrada e íntegra restaurada em Supabase PostgreSQL isolado; 5 usuários Auth e 3 fatores MFA recuperados. O ensaio dos serviços Auth/Storage em execução ainda falta. Esta aceitação só vale para dados fictícios e Storage vazio; antes de qualquer arquivo real ou produção, testar restauração dos serviços e blobs. |
+| P0 | Auth real, MFA, isolamento adversarial, seed fictício e jornadas das personas | EM EXECUÇÃO: 5 Auth fictícios confirmados por token; login, refresh, logout, TOTP `aal2`, tokens adulterados e headers forjados validados. 2 pacientes, 2 médicos, 1 admin e vínculo auditado criados. RLS de pacientes/médicos e contexto de conexão passou. Faltam e-mail entregue, recuperação de senha e jornadas de navegador completas. |
+| P0 | Secrets protegidos, chaves seguras, Storage privado quando utilizado | CONCLUÍDO COM LIMITAÇÃO DE STAGING: chaves aleatórias fora do Git, backup sob chave separada, zero buckets/objetos. KMS gerenciado é pendência para dados reais/produção, não condição automática do staging fictício. |
+| P0 | Testes automatizados, operação observável e processamento necessário da Outbox | EM EXECUÇÃO: CI anterior verde; teste novo de bloqueio dos heurísticos em produção passou. Execução do worker simulado remoto e alerta mínimo ainda não comprovada; revisão automática de execução externa indisponível nesta sessão. |
+
+As jornadas completas, recuperação de senha e operação mínima da Outbox ainda impedem PASSOU. Ensaio integral de serviços Auth/Storage, KMS gerenciado, CSP com nonce e rate limiting distribuído permanecem P1/P2 para staging fictício, com resolução obrigatória antes de dados reais quando aplicável. Não transferir automaticamente a aceitação temporária para produção. Os estados históricos abaixo registram etapas anteriores e não substituem esta tabela.
+
 ## Fase 6 — execução em 01/12/2026
 
 Conexão `BACKUP_DATABASE_URL` corrigida e validada: role `postgres`, TLS verificado, 23 tabelas Auth, 31 públicas e 10 Storage legíveis; zero usuários Auth, buckets e objetos. A credencial foi redefinida pelo responsável após uma URL não codificada ter aparecido no erro do Node; o script agora omite a URL em erro de parsing. `MIGRATE_DATABASE_URL` autentica como `app_migrator` com TLS; nenhuma migration remota foi aplicada.

@@ -61,6 +61,7 @@ export const fakePrescriptionProvider: PrescriptionProviderPort = {
  */
 export const stagingIntentClassifier: IntentClassifierPort = {
   async classify({ text }) {
+    assertSimulatedProviderAllowed();
     const t = text.toLowerCase();
     const clinicalKeywords = ["dose", "medicamento", "remédio", "aumentar", "parar de tomar", "sintoma", "dor", "efeito"];
     const urgencyKeywords = ["urgente", "socorro", "mal estar", "desmaiei", "muito mal", "não consigo respirar"];
@@ -83,6 +84,7 @@ export const stagingIntentClassifier: IntentClassifierPort = {
 
 export const stagingAnswerStructurer: AnswerStructurerPort = {
   async structure({ text }) {
+    assertSimulatedProviderAllowed();
     const pairMatch = text.match(/(\d{1,3})\s*(?:por|\/)\s*(\d{1,3})/i);
     if (pairMatch) {
       const structured: Record<string, number> = { systolic: Number(pairMatch[1]), diastolic: Number(pairMatch[2]) };
